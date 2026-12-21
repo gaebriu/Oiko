@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SplitButtonDefaults
@@ -177,6 +179,21 @@ fun DayPicker(
     ) {
         // Material's own title speaks formally; the app talks to the user as "tu".
         DatePicker(state, title = { Text(title, Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)) })
+    }
+}
+
+/** "Apagar" and "Guardar", for a sheet that edits a transaction. */
+@Composable
+fun EditButtons(onDelete: () -> Unit, onSave: () -> Unit, saveEnabled: Boolean = true) {
+    val shape = SmoothCornerShape(Pill, Pill, Pill, Pill)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilledTonalButton(onDelete, Modifier.weight(1f).heightIn(min = 56.dp), shape = shape) {
+            Icon(painterResource(R.drawable.ic_delete), null, Modifier.padding(end = 8.dp).size(20.dp))
+            FitText(stringResource(R.string.action_delete), style = MaterialTheme.typography.titleMedium)
+        }
+        Button(onSave, Modifier.weight(1f).heightIn(min = 56.dp), enabled = saveEnabled, shape = shape) {
+            FitText(stringResource(R.string.action_save), style = MaterialTheme.typography.titleMedium)
+        }
     }
 }
 

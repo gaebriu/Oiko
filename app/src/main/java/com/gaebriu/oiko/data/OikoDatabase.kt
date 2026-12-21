@@ -19,7 +19,7 @@ abstract class OikoDao {
     @Query("SELECT * FROM balance ORDER BY position")
     abstract fun balances(): Flow<List<Balance>>
 
-    @Query("SELECT * FROM movement ORDER BY date DESC, createdAt DESC")
+    @Query("SELECT * FROM movement ORDER BY date DESC, createdAt DESC, id DESC")
     abstract fun movements(): Flow<List<Movement>>
 
     @Query("SELECT * FROM goal ORDER BY position")
@@ -31,6 +31,8 @@ abstract class OikoDao {
     @Insert abstract suspend fun insert(goal: Goal): Long
     @Update abstract suspend fun update(goal: Goal)
     @Delete abstract suspend fun delete(goal: Goal)
+    @Update abstract suspend fun update(movement: Movement)
+    @Delete abstract suspend fun delete(movement: Movement)
     @Update abstract suspend fun update(movements: List<Movement>)
     @Upsert abstract suspend fun upsert(movements: List<Movement>)
 
@@ -71,6 +73,12 @@ abstract class OikoDao {
         insert(deleted.balance)
         upsert(deleted.movements)
         deleted.goal?.let { insert(it) }
+    }
+
+    /** Undo, unless one of its balances is gone in the meantime. */
+    @Transaction
+    open suspend fun restoreMovement(movement: Movement) {
+        if (listOfNotNull(movement.balanceId, movement.toBalanceId).all { balance(it) != null }) insert(movement)
     }
 
     /** A new goal goes last. A balance takes one goal, so a second one (a double tap on Save) is ignored. */

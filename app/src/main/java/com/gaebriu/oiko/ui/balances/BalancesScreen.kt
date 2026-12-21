@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -70,6 +69,8 @@ import com.gaebriu.oiko.ui.BalanceRoute
 import com.gaebriu.oiko.ui.EditBalanceRoute
 import com.gaebriu.oiko.ui.LocalActions
 import com.gaebriu.oiko.ui.components.AnimatedAmount
+import com.gaebriu.oiko.ui.components.actionsHidden
+import com.gaebriu.oiko.ui.components.amountBelow
 import com.gaebriu.oiko.ui.components.BalanceAvatar
 import com.gaebriu.oiko.ui.components.EmptyState
 import com.gaebriu.oiko.ui.components.FitText
@@ -101,7 +102,7 @@ fun BalancesScreen(overview: Overview?) {
         },
         floatingActionButton = {
             RegisterFab(
-                visible = active.isNotEmpty() && !listState.lastScrolledForward,
+                visible = active.isNotEmpty() && !listState.actionsHidden,
                 transferEnabled = active.size >= 2,
             ) { actions.register(it, null) }
         },
@@ -282,6 +283,16 @@ fun BalanceRow(item: BalanceWithValue, index: Int, count: Int, lifted: Boolean, 
         MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "row",
     )
+    val amountBelow = amountBelow()
+    val value = @Composable {
+        AnimatedAmount(
+            text = MoneyFormat.format(item.value, balance.currency, locale),
+            value = item.value,
+            spoken = MoneyFormat.spoken(item.value, balance.currency, locale),
+            style = Numbers.list,
+            modifier = shared("value-${balance.id}", text = true),
+        )
+    }
     Row(
         modifier
             .fillMaxWidth()
@@ -294,7 +305,7 @@ fun BalanceRow(item: BalanceWithValue, index: Int, count: Int, lifted: Boolean, 
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         BalanceAvatar(BalanceShape.of(balance.shape), balance.name, 40.dp, shared("shape-${balance.id}"))
-        Box(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f)) {
             Text(
                 balance.name,
                 modifier = shared("name-${balance.id}", text = true),
@@ -302,14 +313,9 @@ fun BalanceRow(item: BalanceWithValue, index: Int, count: Int, lifted: Boolean, 
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (amountBelow) value()
         }
-        AnimatedAmount(
-            text = MoneyFormat.format(item.value, balance.currency, locale),
-            value = item.value,
-            spoken = MoneyFormat.spoken(item.value, balance.currency, locale),
-            style = Numbers.list,
-            modifier = shared("value-${balance.id}", text = true),
-        )
+        if (!amountBelow) value()
     }
 }
 

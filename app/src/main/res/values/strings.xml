@@ -12,6 +12,23 @@
     <string name="transactions_empty_body">Add the first one with the + button.</string>
     <string name="transactions_empty_body_no_balances">Transactions go in and out of balances. Create a balance first.</string>
 
+    <string name="transactions_none_found">No transactions match these filters.</string>
+    <string name="action_clear_filters">Clear filters</string>
+    <string name="all_balances">All balances</string>
+    <string name="filter_all">All</string>
+    <string name="filter_in">Money in</string>
+    <string name="filter_out">Money out</string>
+    <string name="filter_transfer">Transfers</string>
+    <string name="filter_adjust">Adjustments</string>
+    <string name="transfer_from">From %s</string>
+    <string name="transfer_to">To %s</string>
+    <string name="transfer_spoken">Transfer from %1$s to %2$s</string>
+    <string name="transfer_amounts_spoken">%1$s, %2$s arrived</string>
+    <string name="movement_deleted">Transaction deleted</string>
+    <string name="edit_adjust_title">Edit adjustment</string>
+    <string name="edit_adjust_hint">What %1$s was worth after this adjustment (%2$s)</string>
+    <string name="adjust_zero">This makes the adjustment zero. If you don\'t need it, delete it.</string>
+
     <string name="goals_empty_title">No goals yet.</string>
     <string name="goals_empty_body">A goal follows one balance until it reaches the target.</string>
 

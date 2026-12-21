@@ -72,6 +72,7 @@ import com.gaebriu.oiko.ui.goals.GoalScreen
 import com.gaebriu.oiko.ui.goals.GoalsScreen
 import com.gaebriu.oiko.ui.goals.reachedHaptic
 import com.gaebriu.oiko.ui.sheets.AdjustSheet
+import com.gaebriu.oiko.ui.sheets.EditAdjustSheet
 import com.gaebriu.oiko.ui.sheets.MovementSheet
 import com.gaebriu.oiko.ui.transactions.TransactionsScreen
 import java.time.LocalDate
@@ -97,6 +98,9 @@ private enum class Tab(val route: NavKey, @StringRes val label: Int, @DrawableRe
     Goals(GoalsRoute, R.string.nav_goals, R.drawable.ic_flag),
 }
 
+/** An open sheet: a new transaction, or [editing] one. */
+private data class SheetRequest(val type: MovementType, val balanceId: Long?, val editing: Movement? = null)
+
 /** What screens ask of the app: moving around, opening the register sheets and offering Undo. */
 class AppActions(
     val open: (NavKey) -> Unit,
@@ -104,6 +108,8 @@ class AppActions(
     val close: (NavKey) -> Unit,
     /** Opens the register sheet on [type] (ADJUST opens "Acertar saldo"), starting on a balance or the first one. */
     val register: (type: MovementType, balanceId: Long?) -> Unit,
+    /** Opens the same sheets filled in, to change or delete a transaction. */
+    val edit: (Movement) -> Unit,
     /** Shows [message] with "Undo", which runs [restore]. */
     val undo: (message: String, restore: suspend () -> Unit) -> Unit,
     val snackbar: SnackbarHostState,
@@ -168,14 +174,20 @@ fun OikoApp() {
 
     val snackbar = remember { SnackbarHostState() }
     // shortcut: an open sheet closes if the activity is recreated (theme or font change); make it saveable if that bites.
-    var sheet by remember { mutableStateOf<Pair<MovementType, Long?>?>(null) }
+    var sheet by remember { mutableStateOf<SheetRequest?>(null) }
     val undoLabel = stringResource(R.string.action_undo)
     val actions = remember(backStack, undoLabel) {
         AppActions(
             // A route is only once in the stack: a double tap, or the card of a goal already open below, brings it up.
-            open = { backStack.remove(it); backStack.add(it) },
+            open = {
+                // Undoing a transaction after its balance changed currency would bring back a wrong amount.
+                if (it is EditBalanceRoute) snackbar.currentSnackbarData?.dismiss()
+                backStack.remove(it)
+                backStack.add(it)
+            },
             close = { backStack.remove(it) },
-            register = { type, id -> sheet = type to id },
+            register = { type, id -> sheet = SheetRequest(type, id) },
+            edit = { sheet = SheetRequest(it.type, it.balanceId, it) },
             undo = { message, restore ->
                 container.appScope.launch {
                     snackbar.currentSnackbarData?.dismiss()
@@ -264,19 +276,29 @@ fun OikoApp() {
 
         val open = sheet
         val current = overview
-        if (open != null && current != null && current.active.isNotEmpty()) {
-            val (type, balanceId) = open
+        if (open != null && current != null && (open.editing != null || current.active.isNotEmpty())) {
+            val (type, balanceId, editing) = open
             val close = { sheet = null }
-            if (type == MovementType.ADJUST) {
+            val deleted = stringResource(R.string.movement_deleted)
+            val save = { movement: Movement ->
+                container.appScope.launch { if (editing == null) repository.addMovement(movement) else repository.updateMovement(movement) }
+                Unit
+            }
+            val delete = {
+                if (editing != null) container.appScope.launch {
+                    repository.deleteMovement(editing)
+                    actions.undo(deleted) { repository.restoreMovement(editing) }
+                }
+                Unit
+            }
+            if (editing != null && type == MovementType.ADJUST) {
+                EditAdjustSheet(editing, current, onDismiss = close, onDelete = delete, onSave = save)
+            } else if (type == MovementType.ADJUST) {
                 AdjustSheet(balanceId, current, onDismiss = close) { id, delta ->
-                    container.appScope.launch {
-                        repository.addMovement(Movement(type = MovementType.ADJUST, balanceId = id, amount = delta, date = LocalDate.now(), createdAt = 0))
-                    }
+                    save(Movement(type = MovementType.ADJUST, balanceId = id, amount = delta, date = LocalDate.now(), createdAt = 0))
                 }
             } else {
-                MovementSheet(type, balanceId, current, onDismiss = close) { movement ->
-                    container.appScope.launch { repository.addMovement(movement) }
-                }
+                MovementSheet(type, balanceId, current, onDismiss = close, editing = editing, onDelete = delete, onSave = save)
             }
         }
     }

@@ -68,6 +68,22 @@ class OikoRepository(private val dao: OikoDao) {
     suspend fun addMovement(movement: Movement): Long =
         dao.insert(movement.copy(createdAt = System.currentTimeMillis())).also { checkGoals() }
 
+    suspend fun updateMovement(movement: Movement) {
+        dao.update(movement)
+        checkGoals()
+    }
+
+    /** Checks the goals too: without an expense, its balance goes up. */
+    suspend fun deleteMovement(movement: Movement) {
+        dao.delete(movement)
+        checkGoals()
+    }
+
+    suspend fun restoreMovement(movement: Movement) {
+        dao.restoreMovement(movement)
+        checkGoals()
+    }
+
     suspend fun createGoal(goal: Goal) {
         dao.createGoal(goal.copy(createdAt = System.currentTimeMillis()))
         checkGoals()

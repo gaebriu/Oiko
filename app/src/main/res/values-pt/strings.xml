@@ -12,6 +12,23 @@
     <string name="transactions_empty_body">Regista o primeiro com o botão +.</string>
     <string name="transactions_empty_body_no_balances">Os movimentos entram e saem dos saldos. Cria primeiro um saldo.</string>
 
+    <string name="transactions_none_found">Nenhum movimento com estes filtros.</string>
+    <string name="action_clear_filters">Limpar filtros</string>
+    <string name="all_balances">Todos os saldos</string>
+    <string name="filter_all">Todos</string>
+    <string name="filter_in">Entradas</string>
+    <string name="filter_out">Saídas</string>
+    <string name="filter_transfer">Transferências</string>
+    <string name="filter_adjust">Acertos</string>
+    <string name="transfer_from">De %s</string>
+    <string name="transfer_to">Para %s</string>
+    <string name="transfer_spoken">Transferência de %1$s para %2$s</string>
+    <string name="transfer_amounts_spoken">%1$s, chegaram %2$s</string>
+    <string name="movement_deleted">Movimento apagado</string>
+    <string name="edit_adjust_title">Editar acerto</string>
+    <string name="edit_adjust_hint">Valor de %1$s depois deste acerto (%2$s)</string>
+    <string name="adjust_zero">Assim o acerto fica a zero. Se não faz falta, apaga-o.</string>
+
     <string name="goals_empty_title">Ainda não tens objetivos.</string>
     <string name="goals_empty_body">Um objetivo segue o valor de um saldo até à meta.</string>
 

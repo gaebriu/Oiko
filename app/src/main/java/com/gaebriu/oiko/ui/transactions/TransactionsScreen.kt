@@ -1,18 +1,26 @@
 package com.gaebriu.oiko.ui.transactions
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
@@ -20,51 +28,67 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gaebriu.oiko.R
-import com.gaebriu.oiko.data.Movement
 import com.gaebriu.oiko.data.MovementType
 import com.gaebriu.oiko.data.Overview
-import com.gaebriu.oiko.money.MoneyFormat
+import com.gaebriu.oiko.money.MovementFilter
 import com.gaebriu.oiko.ui.LocalActions
 import com.gaebriu.oiko.ui.components.BalanceAvatar
 import com.gaebriu.oiko.ui.components.EmptyState
 import com.gaebriu.oiko.ui.components.RegisterFab
-import com.gaebriu.oiko.ui.components.appLocale
-import com.gaebriu.oiko.ui.components.dayLabel
-import com.gaebriu.oiko.ui.components.groupShape
+import com.gaebriu.oiko.ui.components.actionsHidden
 import com.gaebriu.oiko.ui.tabInsets
 import com.gaebriu.oiko.ui.theme.BalanceShape
-import com.gaebriu.oiko.ui.theme.Numbers
+import kotlinx.coroutines.launch
 
 @Composable
 fun TransactionsScreen(overview: Overview?) {
     val actions = LocalActions.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     val active = overview?.active.orEmpty()
+    var type by rememberSaveable { mutableStateOf<MovementType?>(null) }
+    var balanceId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // A balance deleted meanwhile no longer filters anything.
+    val filter = MovementFilter(type, balanceId?.takeIf { overview?.find(it) != null })
+    fun show(new: MovementFilter) {
+        type = new.type
+        balanceId = new.balanceId
+        scope.launch { listState.scrollToItem(0) }
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = tabInsets(),
         topBar = {
-            MediumFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.nav_transactions)) },
-                scrollBehavior = scrollBehavior,
-            )
+            Column {
+                MediumFlexibleTopAppBar(
+                    title = { Text(stringResource(R.string.nav_transactions)) },
+                    // Stays in surface, so the bar, the filters and the day headers are one piece.
+                    colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surface),
+                    scrollBehavior = scrollBehavior,
+                )
+                if (overview != null && overview.movements.isNotEmpty()) Filters(filter, overview, ::show)
+            }
         },
         floatingActionButton = {
             RegisterFab(
-                visible = active.isNotEmpty() && !listState.lastScrolledForward,
+                visible = active.isNotEmpty() && !listState.actionsHidden,
                 transferEnabled = active.size >= 2,
             ) { actions.register(it, null) }
         },
@@ -82,72 +106,86 @@ fun TransactionsScreen(overview: Overview?) {
             )
             return@Scaffold
         }
+        val days = remember(current.movements, filter) { current.movements.filter(filter::matches).groupBy { it.date } }
+        if (days.isEmpty()) {
+            EmptyState(title = stringResource(R.string.transactions_none_found), body = null, modifier = Modifier.padding(padding)) {
+                FilledTonalButton(onClick = { show(MovementFilter()) }, contentPadding = ButtonDefaults.MediumContentPadding) {
+                    Text(stringResource(R.string.action_clear_filters))
+                }
+            }
+            return@Scaffold
+        }
         val direction = LocalLayoutDirection.current
-        // shortcut: one flat list, newest first; phase 4 groups it by day, with filters and editing.
         LazyColumn(
+            // The top padding is outside the list, so the headers stop under the filters.
+            modifier = Modifier.padding(top = padding.calculateTopPadding()),
             state = listState,
             contentPadding = PaddingValues(
                 start = padding.calculateStartPadding(direction) + 16.dp,
                 end = padding.calculateEndPadding(direction) + 16.dp,
-                top = padding.calculateTopPadding() + 8.dp,
                 bottom = padding.calculateBottomPadding() + 112.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            itemsIndexed(current.movements, key = { _, it -> it.id }) { index, movement ->
-                MovementRow(movement, current, Modifier.clip(groupShape(index, current.movements.size)).animateItem())
-            }
+            // The list holds on to its first item. Without this one that would be a day, and the first
+            // transaction of a new day would land out of sight above it.
+            item(key = "top") { Spacer(Modifier) }
+            movementDays(days, current, seenFrom = filter.balanceId)
         }
     }
 }
 
-/** Title (the note, or the type), the balance and the day, and the signed amount. */
+private val TypeFilters = listOf(
+    null to R.string.filter_all,
+    MovementType.IN to R.string.filter_in,
+    MovementType.OUT to R.string.filter_out,
+    MovementType.TRANSFER to R.string.filter_transfer,
+    MovementType.ADJUST to R.string.filter_adjust,
+)
+
+/** One row of chips: the balance, in a menu, and then the type, one at a time. */
 @Composable
-private fun MovementRow(movement: Movement, overview: Overview, modifier: Modifier = Modifier) {
-    val locale = appLocale()
-    val colors = MaterialTheme.colorScheme
-    val from = overview.find(movement.balanceId)?.balance ?: return
-    val to = movement.toBalanceId?.let { overview.find(it)?.balance }
-    val title = movement.note ?: stringResource(
-        when (movement.type) {
-            MovementType.IN -> R.string.type_in
-            MovementType.OUT -> R.string.type_out
-            MovementType.TRANSFER -> R.string.type_transfer
-            MovementType.ADJUST -> R.string.type_adjust
-        },
-    )
-    val where = if (to != null) stringResource(R.string.transfer_between, from.name, to.name) else from.name
-    val amount = when (movement.type) {
-        MovementType.IN, MovementType.ADJUST -> MoneyFormat.format(movement.amount, from.currency, locale, signed = true)
-        MovementType.OUT -> MoneyFormat.format(-movement.amount, from.currency, locale)
-        MovementType.TRANSFER -> {
-            val sent = MoneyFormat.format(movement.amount, from.currency, locale)
-            // Two lines for two currencies, so the pair never squeezes the title.
-            if (to != null && to.currency != from.currency) "$sent\n→ ${MoneyFormat.format(movement.toAmount ?: 0, to.currency, locale)}" else sent
-        }
-    }
-    val positive = movement.type == MovementType.IN || (movement.type == MovementType.ADJUST && movement.amount > 0)
+private fun Filters(filter: MovementFilter, overview: Overview, onChange: (MovementFilter) -> Unit) {
+    val haptic = LocalHapticFeedback.current
     Row(
-        modifier
-            .fillMaxWidth()
-            .background(colors.surfaceContainer)
-            .semantics(mergeDescendants = true) {}
-            .heightIn(min = 72.dp)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        BalanceAvatar(BalanceShape.of(from.shape), from.name, 40.dp)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(
-                "$where · ${dayLabel(movement.date)}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+        BalanceFilter(filter.balanceId, overview) { onChange(filter.copy(balanceId = it)) }
+        for ((type, label) in TypeFilters) {
+            FilterChip(
+                selected = type == filter.type,
+                onClick = {
+                    if (type != filter.type) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    onChange(filter.copy(type = type))
+                },
+                label = { Text(stringResource(label)) },
             )
         }
-        Text(amount, style = Numbers.list, color = if (positive) colors.primary else colors.onSurface, textAlign = TextAlign.End)
+    }
+}
+
+/** "Saldo ▾", or the chosen balance. Archived ones are here too: their history still counts. */
+@Composable
+private fun BalanceFilter(selectedId: Long?, overview: Overview, onSelect: (Long?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val selected = overview.find(selectedId)?.balance
+    Box {
+        FilterChip(
+            selected = selected != null,
+            onClick = { open = true },
+            label = { Text(selected?.name ?: stringResource(R.string.balance)) },
+            trailingIcon = { Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.size(18.dp)) },
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.large) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.all_balances)) }, onClick = { open = false; onSelect(null) })
+            for ((balance) in overview.active + overview.archived) {
+                DropdownMenuItem(
+                    text = { Text(balance.name) },
+                    leadingIcon = { BalanceAvatar(BalanceShape.of(balance.shape), balance.name, 24.dp) },
+                    onClick = { open = false; onSelect(balance.id) },
+                )
+            }
+        }
     }
 }
