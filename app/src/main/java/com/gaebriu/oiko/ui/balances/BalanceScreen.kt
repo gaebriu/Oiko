@@ -1,0 +1,266 @@
+package com.gaebriu.oiko.ui.balances
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gaebriu.oiko.R
+import com.gaebriu.oiko.container
+import com.gaebriu.oiko.data.BalanceWithValue
+import com.gaebriu.oiko.data.MovementType
+import com.gaebriu.oiko.data.Overview
+import com.gaebriu.oiko.money.MoneyFormat
+import com.gaebriu.oiko.ui.BalanceRoute
+import com.gaebriu.oiko.ui.EditBalanceRoute
+import com.gaebriu.oiko.ui.LocalActions
+import com.gaebriu.oiko.ui.components.AnimatedAmount
+import com.gaebriu.oiko.ui.components.BalanceAvatar
+import com.gaebriu.oiko.ui.components.appLocale
+import com.gaebriu.oiko.ui.components.shared
+import com.gaebriu.oiko.ui.theme.BalanceShape
+import com.gaebriu.oiko.ui.theme.Numbers
+import com.gaebriu.oiko.ui.theme.SmoothCornerShape
+import kotlinx.coroutines.launch
+
+@Composable
+fun BalanceScreen(id: Long, overview: Overview?) {
+    val actions = LocalActions.current
+    val route = BalanceRoute(id)
+    // Keeps showing the last state while the screen leaves after a delete.
+    val last = remember { mutableStateOf<BalanceWithValue?>(null) }
+    val found = overview?.find(id)
+    if (found != null) last.value = found
+    if (overview != null && found == null) LaunchedEffect(Unit) { actions.close(route) }
+    val item = found ?: last.value ?: return
+    val balance = item.balance
+    val locale = appLocale()
+    var menu by remember { mutableStateOf(false) }
+    var confirmArchive by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val container = LocalContext.current.container
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    IconButton(onClick = { actions.close(route) }) {
+                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { actions.open(EditBalanceRoute(id)) }) {
+                        Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.action_edit))
+                    }
+                    Box {
+                        IconButton(onClick = { menu = true }) {
+                            Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.more_options))
+                        }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = MaterialTheme.shapes.large) {
+                            if (balance.archived) {
+                                MenuItem(R.string.action_unarchive, R.drawable.ic_unarchive) {
+                                    menu = false
+                                    container.appScope.launch { container.repository.updateBalance(balance.copy(archived = false)) }
+                                }
+                            } else {
+                                MenuItem(R.string.action_archive, R.drawable.ic_archive) {
+                                    menu = false
+                                    if (item.value == 0L) {
+                                        container.appScope.launch { container.repository.updateBalance(balance.copy(archived = true)) }
+                                    } else {
+                                        confirmArchive = true
+                                    }
+                                }
+                            }
+                            MenuItem(R.string.action_delete, R.drawable.ic_delete) { menu = false; confirmDelete = true }
+                        }
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 120.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                BalanceAvatar(BalanceShape.of(balance.shape), balance.name, 96.dp, shared("shape-$id"))
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    balance.name,
+                    modifier = shared("name-$id", text = true),
+                    style = MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
+                )
+                AnimatedAmount(
+                    text = MoneyFormat.format(item.value, balance.currency, locale),
+                    value = item.value,
+                    spoken = MoneyFormat.spoken(item.value, balance.currency, locale),
+                    style = Numbers.hero,
+                    modifier = shared("value-$id", text = true),
+                )
+                if (balance.archived) {
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        stringResource(R.string.archived_note),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            // An archived balance takes no transactions, so it has no toolbar.
+            if (!balance.archived && overview != null) {
+                val pill = CornerSize(50)
+                HorizontalFloatingToolbar(
+                    expanded = true,
+                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
+                    shape = SmoothCornerShape(pill, pill, pill, pill),
+                ) {
+                    ToolbarAction(R.drawable.ic_south_west, R.string.action_in) { actions.register(MovementType.IN, id) }
+                    ToolbarAction(R.drawable.ic_north_east, R.string.action_out) { actions.register(MovementType.OUT, id) }
+                    ToolbarAction(R.drawable.ic_swap_horiz, R.string.action_transfer, enabled = overview.active.size >= 2) {
+                        actions.register(MovementType.TRANSFER, id)
+                    }
+                    ToolbarAction(R.drawable.ic_balance, R.string.action_adjust) { actions.register(MovementType.ADJUST, id) }
+                }
+            }
+        }
+    }
+
+    if (confirmArchive) {
+        AlertDialog(
+            onDismissRequest = { confirmArchive = false },
+            title = { Text(stringResource(R.string.archive_title, balance.name)) },
+            text = { Text(stringResource(R.string.archive_body, balance.name, MoneyFormat.format(item.value, balance.currency, locale))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmArchive = false
+                    container.appScope.launch { container.repository.updateBalance(balance.copy(archived = true)) }
+                }) { Text(stringResource(R.string.action_archive)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmArchive = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    if (confirmDelete && overview != null) DeleteDialog(item, overview) { confirmDelete = false }
+}
+
+/** "Apagar Revolut?", with what goes with it and which transfers stay behind as plain transactions. */
+@Composable
+private fun DeleteDialog(item: BalanceWithValue, overview: Overview, onDismiss: () -> Unit) {
+    val actions = LocalActions.current
+    val container = LocalContext.current.container
+    val goals by container.repository.goals.collectAsStateWithLifecycle(initialValue = emptyList())
+    val balance = item.balance
+    val id = balance.id
+    val related = overview.movements.filter { it.balanceId == id || it.toBalanceId == id }
+    val transfers = related.filter { it.type == MovementType.TRANSFER }
+    val gone = related.size - transfers.size
+    val counterparts = transfers.map { if (it.balanceId == id) it.toBalanceId else it.balanceId }.distinct()
+    val goal = goals.firstOrNull { it.balanceId == id }
+    val lines = buildList {
+        when {
+            gone > 0 && goal != null -> add(pluralStringResource(R.plurals.delete_movements_goal, gone, gone, goal.name))
+            gone > 0 -> add(pluralStringResource(R.plurals.delete_movements, gone, gone))
+            goal != null -> add(stringResource(R.string.delete_goal, goal.name))
+        }
+        if (transfers.isNotEmpty()) {
+            val other = counterparts.singleOrNull()?.let { overview.find(it)?.balance?.name }
+            add(
+                if (other != null) pluralStringResource(R.plurals.delete_transfers, transfers.size, transfers.size, other)
+                else pluralStringResource(R.plurals.delete_transfers_many, transfers.size, transfers.size),
+            )
+        }
+    }
+    val noteTo = stringResource(R.string.note_transfer_to, balance.name)
+    val noteFrom = stringResource(R.string.note_transfer_from, balance.name)
+    val deleted = stringResource(R.string.balance_deleted)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.delete_title, balance.name)) },
+        text = if (lines.isEmpty()) null else {
+            { Text(lines.joinToString("\n\n")) }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onDismiss()
+                actions.close(BalanceRoute(id))
+                container.appScope.launch {
+                    val removed = container.repository.deleteBalance(id, noteTo, noteFrom) ?: return@launch
+                    actions.undo(deleted) { container.repository.restore(removed) }
+                }
+            }) { Text(stringResource(R.string.action_delete)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+private fun MenuItem(@StringRes label: Int, @DrawableRes icon: Int, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(stringResource(label)) },
+        leadingIcon = { Icon(painterResource(icon), contentDescription = null) },
+        onClick = onClick,
+    )
+}
+
+/** Icon over a short label, so all four fit in the toolbar. */
+@Composable
+private fun ToolbarAction(@DrawableRes icon: Int, @StringRes label: Int, enabled: Boolean = true, onClick: () -> Unit) {
+    val color = if (enabled) LocalContentColor.current else LocalContentColor.current.copy(alpha = 0.38f)
+    Column(
+        Modifier
+            .clip(SmoothCornerShape(16.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .widthIn(min = 64.dp)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = color)
+        Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
+    }
+}

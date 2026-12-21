@@ -1,0 +1,55 @@
+package com.gaebriu.oiko
+
+import android.graphics.Color
+import android.os.Bundle
+import android.view.View
+import android.view.ViewTreeObserver
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import com.gaebriu.oiko.data.ThemeMode
+import com.gaebriu.oiko.ui.OikoApp
+import com.gaebriu.oiko.ui.theme.OikoTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val container = container
+        // Keep the system splash until the theme and the first overview are read, so the first frame
+        // already shows the balances instead of an empty screen that fills a moment later.
+        var ready = false
+        lifecycleScope.launch {
+            container.settings.settings.first()
+            container.repository.overview.first()
+            ready = true
+        }
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean = ready.also { if (it) content.viewTreeObserver.removeOnPreDrawListener(this) }
+        })
+        setContent {
+            // Wait for the stored theme so the first frame is never in the wrong mode.
+            val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
+            val theme = settings?.theme ?: return@setContent
+            val dark = when (theme) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            DisposableEffect(dark) {
+                val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                onDispose {}
+            }
+            OikoTheme(dark) { OikoApp() }
+        }
+    }
+}
