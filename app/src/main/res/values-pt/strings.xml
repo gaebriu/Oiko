@@ -166,4 +166,15 @@
     <string name="shape_puffy">Nuvem</string>
     <string name="shape_ghostish">Fantasma</string>
     <string name="shape_softburst">Selo</string>
+
+    <string name="goal">Objetivo</string>
+    <string name="action_close">Fechar</string>
+    <string name="action_open_app">Abrir a Oiko</string>
+    <string name="widget_balances_description">O total dos teus saldos. Alarga-o para veres a lista.</string>
+    <string name="widget_goal_description">Quanto falta para um objetivo à tua escolha.</string>
+    <string name="widget_choose_goal">Escolhe um objetivo</string>
+    <string name="widget_goal_empty">Cria primeiro um na app.</string>
+    <string name="preview_balance_account">Conta à ordem</string>
+    <string name="preview_balance_savings">Mealheiro</string>
+    <string name="preview_goal">Viagem</string>
 </resources>

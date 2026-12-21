@@ -2,14 +2,35 @@ package com.gaebriu.oiko
 
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
 import androidx.room.Room
 import com.gaebriu.oiko.data.OikoDatabase
 import com.gaebriu.oiko.data.OikoRepository
 import com.gaebriu.oiko.data.SettingsStore
+import com.gaebriu.oiko.widget.redrawWidgets
+import com.gaebriu.oiko.widget.refreshWidgets
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
 class OikoApplication : Application() {
     val container by lazy { AppContainer(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Every change to the data goes through here, whatever screen made it. The first value repairs
+        // what the widgets missed while the app was closed, such as a new language.
+        container.appScope.launch {
+            container.repository.overview.distinctUntilChanged().conflate().collect { refreshWidgets(this@OikoApplication) }
+        }
+    }
+
+    /** The widgets' texts are written with the language and the font size of the moment. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        container.appScope.launch { redrawWidgets(this@OikoApplication) }
+    }
 }
 
 /** Hand-made dependency injection: one of each, created on first use. */

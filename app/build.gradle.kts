@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.room)
 }
 
-val oikoVersionName = "0.4.0"
+val oikoVersionName = "0.5.0"
 
 android {
     namespace = "com.gaebriu.oiko"
@@ -18,7 +18,7 @@ android {
         applicationId = "com.gaebriu.oiko"
         minSdk = 33
         targetSdk = 37
-        versionCode = 4
+        versionCode = 5
         versionName = oikoVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -97,6 +97,8 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.graphics.shapes)
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.work.runtime) // Glance asks for 2.7.1, too old for this toolchain
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     debugImplementation(libs.androidx.compose.ui.tooling)

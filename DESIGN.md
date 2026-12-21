@@ -94,7 +94,7 @@ Cada coisa tem o seu raio:
 
 - Pílulas e círculos ficam iguais. Quando o raio é metade do lado, não há reta para suavizar.
 - `MaterialShapes` (formas dos saldos, selo da meta atingida): na 1.5.0, os arredondamentos destas formas são privados, por isso não dá para lhes mudar só o `smoothing`. Copio as definições das 17 formas que uso do código-fonte do Material 3 (licença Apache 2.0) e refaço-as com `smoothing = 0.6`. Ficam com os mesmos nomes e proporções, com os cantos mais suaves. Se preferires a geometria original da Google, é só trocar uma linha.
-- O Glance só conhece raios simples. Nos widgets, o fundo, o botão e o anel são máscaras brancas (bitmaps desenhados com o squircle) tingidas com `ColorFilter.tint(GlanceTheme.colors.…)`. Assim acompanham o modo escuro e o wallpaper sem atualizar o widget.
+- O Glance só conhece raios simples. Nos widgets, o fundo, o botão e o anel são máscaras brancas tingidas com `ColorFilter.tint(GlanceTheme.colors.…)`. Assim acompanham o modo escuro e o wallpaper sem atualizar o widget.
 - O Material 3 só anima a forma ao carregar quando ela é `RoundedCornerShape`. Com squircle, animo eu o raio com uma spring.
 
 ### Formas dos saldos
@@ -340,6 +340,9 @@ Saldos 2×2          Saldos 4×2                       Objetivo 2×2
 - O widget "Objetivo" pede o objetivo quando o adicionas. O anel de progresso é uma máscara com a onda, tingida com as cores do tema, porque o Glance não tem indicador wavy. A onda não se mexe no widget.
 - Tocar no corpo abre a app. O + abre uma activity transparente com a sheet de registo por cima do ecrã principal. Essa sheet mostra os nomes dos saldos mas não os valores.
 - Os widgets atualizam-se sempre que os dados mudam.
+- A letra é a do sistema, porque o Android não deixa um widget usar uma letra própria. As cores seguem o modo escuro do sistema, mesmo que a app tenha outro tema escolhido.
+- Um valor nunca aparece cortado: se não couber, a letra diminui. Com a letra do sistema muito grande, o "Saldos" mostra menos saldos e o anel do "Objetivo" encolhe para dar lugar ao texto. A exceção é mudares a letra ou o idioma com a app fechada: o widget só se refaz quando a app voltar a correr, por exemplo ao abri-la ou ao registar pelo +.
+- Se o objetivo for apagado, o widget pede outro. Se anulares, volta sozinho.
 
 ## Textos
 
@@ -436,7 +439,7 @@ Nomes dos ficheiros: `oiko-2026-12-21.json` e `oiko-movimentos-2026-12-21.csv` (
 | Biometric | 1.4.0 |
 | JUnit | 4.13.2 |
 
-minSdk 33, targetSdk e compileSdk 37. Injeção de dependências feita à mão, com um `AppContainer` na `Application`. A app não pede a permissão `INTERNET`, e confirmo isso no manifesto final. A única que declara para si é a `VIBRATE`, por causa do toque de meta atingida (o Android não pergunta nada).
+minSdk 33, targetSdk e compileSdk 37. Injeção de dependências feita à mão, com um `AppContainer` na `Application`. A app não pede a permissão `INTERNET`, e confirmo isso no manifesto final. A única que declara para si é a `VIBRATE`, por causa do toque de meta atingida. O WorkManager, de que o Glance precisa para desenhar os widgets, junta `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED` e `FOREGROUND_SERVICE`. O Android não pergunta nada sobre nenhuma delas, e sem `INTERNET` a app continua sem acesso à rede.
 
 Na 1.5.0, `MaterialExpressiveTheme`, `MotionScheme`, Floating Toolbar, FAB Menu, Split Button, Button Group, Toggle Buttons, indicadores wavy, Short Navigation Bar e as top app bars flexíveis já são estáveis. Partes de `LoadingIndicator` e de `MaterialShapes` ainda pedem `@OptIn(ExperimentalMaterial3ExpressiveApi::class)`.
 
@@ -460,3 +463,6 @@ Revê estas, porque não as perguntei:
 14. Botão "Registar entrada" no detalhe de um objetivo.
 15. Um acerto edita-se pelo valor com que o saldo ficou, e não pela diferença: o teclado não tem sinal de menos.
 16. A Floating Toolbar do saldo usa a cor do botão +, porque na cor das superfícies confundia-se com as linhas por baixo.
+17. O + do widget "Saldos" abre a sheet em Saída. O do widget "Objetivo" abre em Entrada, já no saldo do objetivo.
+18. No widget, um objetivo cumprido mostra o selo e fica sem o +, como no ecrã do objetivo.
+19. Quando um registo pelo widget atinge a meta, o cartão aparece por cima do ecrã principal. Um toque no cartão abre a app e um toque ao lado fecha-o.
