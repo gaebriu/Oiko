@@ -1,5 +1,6 @@
 package com.gaebriu.oiko.ui.sheets
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -8,7 +9,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -26,20 +29,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.gaebriu.oiko.R
+import com.gaebriu.oiko.data.Movement
 import com.gaebriu.oiko.data.Overview
 import com.gaebriu.oiko.money.AmountInput
+import com.gaebriu.oiko.money.History
 import com.gaebriu.oiko.money.Money
 import com.gaebriu.oiko.money.MoneyFormat
 import com.gaebriu.oiko.ui.components.AnimatedAmount
 import com.gaebriu.oiko.ui.components.Keypad
 import com.gaebriu.oiko.ui.components.appLocale
+import com.gaebriu.oiko.ui.components.longDate
 import com.gaebriu.oiko.ui.theme.Numbers
 import com.gaebriu.oiko.ui.theme.SmoothCornerShape
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * "Acertar saldo": the real amount is typed over the current one and the adjustment is the
@@ -67,8 +74,39 @@ fun AdjustSheet(balanceId: Long?, overview: Overview, onDismiss: () -> Unit, onA
 }
 
 /**
+ * Edits an adjustment the way it was made: by what the balance was worth after it. The keypad has
+ * no minus key, and this way an adjustment can still change sign.
+ */
+@Composable
+fun EditAdjustSheet(movement: Movement, overview: Overview, onDismiss: () -> Unit, onDelete: () -> Unit, onSave: (Movement) -> Unit) {
+    val balance = overview.find(movement.balanceId)?.balance ?: return
+    val after = remember { History.valueAfter(movement, balance.id, overview.movements) }
+    val before = after - movement.amount
+    AmountSheet(
+        title = stringResource(R.string.edit_adjust_title),
+        currency = balance.currency,
+        start = after,
+        current = before,
+        sameText = R.string.adjust_zero,
+        confirm = stringResource(R.string.action_save),
+        onDismiss = onDismiss,
+        onConfirm = { onSave(movement.copy(amount = it - before)) },
+        header = {
+            Text(
+                stringResource(R.string.edit_adjust_hint, balance.name, longDate(movement.date, appLocale())),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        },
+        onDelete = onDelete,
+    )
+}
+
+/**
  * A keypad sheet for one amount. With [current] it explains the adjustment and refuses an amount
- * equal to it; without it, it just returns the amount (the starting amount of a new balance).
+ * equal to it, with [sameText]; without it, it just returns the amount (the starting amount of a new
+ * balance). With [onDelete] it also offers to delete.
  */
 @Composable
 fun AmountSheet(
@@ -80,55 +118,70 @@ fun AmountSheet(
     onDismiss: () -> Unit,
     onConfirm: (Long) -> Unit,
     header: (@Composable () -> Unit)? = null,
+    @StringRes sameText: Int = R.string.adjust_same,
+    onDelete: (() -> Unit)? = null,
 ) {
     val sheetState = rememberFullSheetState()
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val locale = appLocale()
     val colors = MaterialTheme.colorScheme
-    var input by remember { mutableStateOf(AmountInput.of(start, Money.fractionDigits(currency))) }
+    val untouched = remember { AmountInput.of(start, Money.fractionDigits(currency)) }
+    var input by remember { mutableStateOf(untouched) }
+    // A negative start leaves the keypad empty, and that must not count as typing zero.
+    val amount = if (input == untouched) start else input.minor
     val shake = remember { Animatable(0f) }
-    val unchanged = current != null && input.minor == current
+    val unchanged = current != null && amount == current
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
-            if (header != null) {
-                Spacer(Modifier.height(12.dp))
-                header()
-            }
-            Spacer(Modifier.height(24.dp))
-            AnimatedAmount(
-                text = MoneyFormat.typing(input, currency, locale),
-                value = input.minor,
-                spoken = stringResource(R.string.amount_spoken, MoneyFormat.spoken(input.minor, currency, locale)),
-                style = Numbers.register,
-                modifier = Modifier.offset { IntOffset(shake.value.roundToInt(), 0) },
-                color = if (input.text.isEmpty()) colors.onSurfaceVariant else colors.onSurface,
-                anchorEnd = false,
-                announce = true,
-            )
-            if (current != null) {
-                val delta = input.minor - current
-                Text(
-                    if (delta == 0L) stringResource(R.string.adjust_same)
-                    else stringResource(R.string.adjust_delta, MoneyFormat.format(delta, currency, locale, signed = true)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
+            // On a short screen or with a large font this part scrolls, so the keypad and the buttons are always in reach.
+            Column(
+                Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(title, style = MaterialTheme.typography.titleLarge)
+                if (header != null) {
+                    Spacer(Modifier.height(12.dp))
+                    header()
+                }
+                Spacer(Modifier.height(24.dp))
+                AnimatedAmount(
+                    text = if (amount < 0) MoneyFormat.format(amount, currency, locale) else MoneyFormat.typing(input, currency, locale),
+                    value = amount,
+                    spoken = stringResource(R.string.amount_spoken, MoneyFormat.spoken(amount, currency, locale)),
+                    style = Numbers.register,
+                    modifier = Modifier.offset { IntOffset(shake.value.roundToInt(), 0) },
+                    color = if (input.text.isEmpty()) colors.onSurfaceVariant else colors.onSurface,
+                    anchorEnd = false,
+                    announce = true,
                 )
+                if (current != null) {
+                    val delta = amount - current
+                    Text(
+                        if (delta == 0L) stringResource(sameText)
+                        else stringResource(R.string.adjust_delta, MoneyFormat.format(delta, currency, locale, signed = true)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
             Spacer(Modifier.height(16.dp))
             Keypad(input, onChange = { input = it }, onReject = { scope.reject(haptic, shake) })
             Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = {
-                    onConfirm(input.minor)
-                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
-                },
+            fun close() { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
+            fun save() {
+                onConfirm(amount)
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                close()
+            }
+            if (onDelete != null) EditButtons(onDelete = { onDelete(); close() }, onSave = ::save, saveEnabled = !unchanged)
+            else Button(
+                onClick = ::save,
                 enabled = !unchanged,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = SmoothCornerShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)),

@@ -7,6 +7,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +53,21 @@ fun dayLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String {
     }
 }
 
+/** The header of a day: "Hoje", "Ontem", "Sábado, 19 de dezembro" and, for other years, "19 de dezembro de 2025". */
+@Composable
+fun dayHeader(date: LocalDate, today: LocalDate = LocalDate.now()): String {
+    val locale = appLocale()
+    return when (date) {
+        today -> stringResource(R.string.today)
+        today.minusDays(1) -> stringResource(R.string.yesterday)
+        else -> remember(date, today.year, locale) {
+            // ICU writes "sábado" in lower case, which is right in a sentence but not in a header.
+            if (date.year == today.year) date.format("EEEEdMMMM", locale).replaceFirstChar { it.titlecase(locale.toLocale()) }
+            else longDate(date, locale, today)
+        }
+    }
+}
+
 private fun LocalDate.format(skeleton: String, locale: ULocale): String =
     DateFormat.getInstanceForSkeleton(skeleton, locale).format(Date.from(atStartOfDay(ZoneId.systemDefault()).toInstant()))
 
@@ -62,6 +78,16 @@ fun longDate(date: LocalDate, locale: ULocale, today: LocalDate = LocalDate.now(
 /** "março", or "março de 2028" when the month alone could be mistaken for a closer one. */
 fun monthLabel(date: LocalDate, locale: ULocale, today: LocalDate = LocalDate.now()): String =
     date.format(if (date < today.plusMonths(11)) "MMMM" else "MMMMy", locale)
+
+/**
+ * Whether floating actions should be out of the way: after scrolling down, until scrolling up. At
+ * the top they always show, because a list that got short can no longer be scrolled to bring them back.
+ */
+val LazyListState.actionsHidden: Boolean get() = lastScrolledForward && canScrollBackward
+
+/** Whether a row puts its amount under the name: with a large font there is no room for both side by side. */
+@Composable
+fun amountBelow(): Boolean = LocalDensity.current.fontScale > 1.3f
 
 /** The longest name of a balance or a goal. */
 const val NameLimit = 40

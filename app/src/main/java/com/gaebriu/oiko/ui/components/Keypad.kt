@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.gaebriu.oiko.R
 import com.gaebriu.oiko.money.AmountInput
@@ -45,7 +46,7 @@ private val KeyStyle = flexStyle(28, 36, 500)
  * off for currencies without decimals. Long-press on backspace clears everything.
  */
 @Composable
-fun Keypad(input: AmountInput, onChange: (AmountInput) -> Unit, onReject: () -> Unit, modifier: Modifier = Modifier) {
+fun Keypad(input: AmountInput, onChange: (AmountInput) -> Unit, onReject: () -> Unit, modifier: Modifier = Modifier, keyHeight: Dp = 64.dp) {
     val locale = appLocale()
     val separator = remember(locale) { DecimalFormatSymbols.getInstance(locale).decimalSeparatorString }
     fun apply(next: AmountInput?) = if (next == null) onReject() else onChange(next)
@@ -53,13 +54,13 @@ fun Keypad(input: AmountInput, onChange: (AmountInput) -> Unit, onReject: () -> 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (row in listOf("123", "456", "789")) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (d in row) Key(onClick = { apply(input.digit(d)) }) { Text(d.toString(), style = KeyStyle) }
+                for (d in row) Key(keyHeight, onClick = { apply(input.digit(d)) }) { Text(d.toString(), style = KeyStyle) }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Key(onClick = { apply(input.decimal()) }, enabled = input.fractionDigits > 0) { Text(separator, style = KeyStyle) }
-            Key(onClick = { apply(input.digit('0')) }) { Text("0", style = KeyStyle) }
-            Key(onClick = { apply(input.backspace()) }, onLongClick = { onChange(input.clear()) }) {
+            Key(keyHeight, onClick = { apply(input.decimal()) }, enabled = input.fractionDigits > 0) { Text(separator, style = KeyStyle) }
+            Key(keyHeight, onClick = { apply(input.digit('0')) }) { Text("0", style = KeyStyle) }
+            Key(keyHeight, onClick = { apply(input.backspace()) }, onLongClick = { onChange(input.clear()) }) {
                 Icon(painterResource(R.drawable.ic_backspace), stringResource(R.string.key_backspace))
             }
         }
@@ -70,6 +71,7 @@ fun Keypad(input: AmountInput, onChange: (AmountInput) -> Unit, onReject: () -> 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RowScope.Key(
+    height: Dp,
     onClick: () -> Unit,
     enabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
@@ -83,7 +85,7 @@ private fun RowScope.Key(
     Box(
         Modifier
             .weight(1f)
-            .height(64.dp)
+            .height(height)
             .clip(SmoothCornerShape(radius))
             .background(colors.surfaceContainerHigh)
             .combinedClickable(

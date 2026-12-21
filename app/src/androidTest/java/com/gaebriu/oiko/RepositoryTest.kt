@@ -114,6 +114,61 @@ class RepositoryTest {
         assertEquals(2000L, repo.reachedGoals.tryReceive().getOrNull()?.target)
     }
 
+    private suspend fun movements() = repo.overview.first().movements
+
+    @Test fun editingAMovementKeepsItsPlaceAndChangesBothBalances() = runBlocking {
+        val conta = repo.createBalance("Conta", "EUR", "circle", 500000, day)
+        val revolut = repo.createBalance("Revolut", "USD", "flower", 0, day)
+        move(MovementType.TRANSFER, conta, 5000, to = revolut, toAmount = 5400)
+        val transfer = movements().first { it.type == MovementType.TRANSFER }
+
+        repo.updateMovement(transfer.copy(type = MovementType.OUT, amount = 700, toBalanceId = null, toAmount = null))
+        val after = repo.overview.first()
+        assertEquals(499300L, after.find(conta)!!.value)
+        assertEquals(0L, after.find(revolut)!!.value)
+        val edited = after.movements.first { it.id == transfer.id }
+        assertEquals(transfer.createdAt, edited.createdAt)
+        assertNull(edited.toBalanceId)
+    }
+
+    @Test fun aDeletedMovementComesBackTheSameOnUndo() = runBlocking {
+        val a = repo.createBalance("A", "EUR", "circle", 10000, day)
+        move(MovementType.OUT, a, 120)
+        val before = repo.overview.first()
+        val coffee = before.movements.first { it.type == MovementType.OUT }
+        repo.deleteMovement(coffee)
+        assertEquals(10000L, repo.overview.first().find(a)!!.value)
+        repo.restoreMovement(coffee)
+        assertEquals(before, repo.overview.first())
+    }
+
+    @Test fun undoOfAMovementGivesWayToAMissingBalance() = runBlocking {
+        val conta = repo.createBalance("Conta", "EUR", "circle", 500000, day)
+        val revolut = repo.createBalance("Revolut", "EUR", "flower", 0, day)
+        move(MovementType.TRANSFER, conta, 5000, to = revolut, toAmount = 5000)
+        val transfer = movements().first { it.type == MovementType.TRANSFER }
+        repo.deleteMovement(transfer)
+        repo.deleteBalance(revolut, "", "")
+        repo.restoreMovement(transfer)
+        assertEquals(500000L, repo.overview.first().find(conta)!!.value)
+    }
+
+    @Test fun deletingOrLoweringAnExpenseReachesTheGoal() = runBlocking {
+        val a = repo.createBalance("A", "EUR", "circle", 1000, day)
+        move(MovementType.OUT, a, 600)
+        goal(a, 1000)
+        val expense = movements().first { it.type == MovementType.OUT }
+        repo.updateMovement(expense.copy(amount = 1))
+        assertNull(theGoal().reachedAt)
+        repo.deleteMovement(expense)
+        assertEquals("Viagem", repo.reachedGoals.tryReceive().getOrNull()?.name)
+
+        repo.updateGoal(theGoal().copy(target = 1500, reachedAt = null))
+        move(MovementType.IN, a, 1)
+        repo.updateMovement(movements().first { it.type == MovementType.IN }.copy(amount = 500))
+        assertEquals(1500L, repo.reachedGoals.tryReceive().getOrNull()?.target)
+    }
+
     @Test fun newGoalsGoLast() = runBlocking {
         val a = repo.createBalance("A", "EUR", "circle", 0, day)
         val b = repo.createBalance("B", "EUR", "circle", 0, day)

@@ -240,6 +240,8 @@ A Floating Toolbar tem Entrada, Saída, Transferir e Acertar, com ícone e rótu
 
 Sheet com o teclado e o valor atual já escrito. Por baixo: "Acerto de +3,20 €" ou "Acerto de −1,80 €", que se atualiza enquanto escreves. Se o valor for igual ao atual, o botão Guardar fica desligado e explica "O valor é igual ao atual.".
 
+Ao editar um acerto antigo, escreves o valor que o saldo tinha logo a seguir a esse acerto, e a app recalcula a diferença. A data e a nota não se editam. Se a diferença der zero: "Assim o acerto fica a zero. Se não faz falta, apaga-o."
+
 ### Criar e editar saldo
 
 Ecrã inteiro com uma `MediumFlexibleTopAppBar`:
@@ -262,7 +264,7 @@ Hoje
       50,00 € → 54,00 US$
 ```
 
-O título da linha é a nota ou, sem nota, o tipo ("Saída"). Tocar abre a sheet de edição. Apagar mostra o snackbar "Movimento apagado" com "Anular". Não há swipe para apagar, para evitar apagar sem querer.
+O título da linha é a nota ou, sem nota, o tipo ("Saída"). Tocar abre a sheet de edição, já preenchida e com "Apagar" ao lado de "Guardar". Com um saldo escolhido no filtro, e no detalhe de um saldo, as linhas mostram o efeito nesse saldo ("De Conta à ordem", +50,00 €) e não repetem o nome dele. Apagar mostra o snackbar "Movimento apagado" com "Anular". Não há swipe para apagar, para evitar apagar sem querer.
 
 Estado vazio: "Ainda não há movimentos. Regista o primeiro com o botão +." Com filtros e sem resultados: "Nenhum movimento com estes filtros." e o botão "Limpar filtros".
 
@@ -369,10 +371,12 @@ Sem pontos de exclamação, sem emojis. Os botões começam por um verbo.
 
 ## Acessibilidade
 
+- Com letra grande (acima de 130%), o valor passa para baixo do nome nas linhas de saldos e de movimentos.
+- Nas sheets com teclado, o teclado e os botões estão sempre à vista. Se o ecrã for baixo ou a letra grande, a parte de cima desliza.
 - TalkBack: uma linha de saldo lê-se "Mealheiro, 86,20 euros". O valor por extenso vem do `NumberFormatter` do ICU com `UnitWidth.FULL_NAME`. As formas são decorativas (sem descrição) e a linha inteira é um só elemento.
 - A sheet de registo anuncia o valor enquanto o escreves ("Valor, 12,50 euros"), através de uma live region. As teclas têm descrições ("Apagar último algarismo").
 - Os objetivos leem-se "Viagem, 840 de 1200 euros, 70 por cento".
-- Alvos de toque com 48 dp no mínimo. As teclas do teclado têm 64 dp.
+- Alvos de toque com 48 dp no mínimo. As teclas do teclado têm 64 dp, ou 48 dp numa transferência entre moedas em ecrãs com menos de 840 dp de altura.
 - Contraste AA: só uso pares de papéis do esquema de cor (`on*` sobre o fundo correspondente).
 - Fonte a 200%: os textos usam `sp` e o Android 14 já escala os tamanhos grandes de forma não linear. As linhas das listas crescem em altura, nada é cortado e o número herói usa a regra de estreitar e encolher. O teclado mantém o tamanho das teclas e só o texto cresce.
 
@@ -443,7 +447,7 @@ Revê estas, porque não as perguntei:
 1. Formas dos saldos com a inicial do nome lá dentro.
 2. Entradas em `primary` e saídas em `onSurface`, sem verde e vermelho.
 3. As `MaterialShapes` também ficam com squircle a 60%, refeitas a partir do código-fonte do Material 3.
-4. Saldo arquivado fica fora dos totais e não recebe movimentos.
+4. Saldo arquivado fica fora dos totais e não recebe movimentos. Os que já tem podem ser corrigidos ou apagados.
 5. A moeda de um saldo fica fixa depois do primeiro movimento ou objetivo.
 6. Objetivo cumprido fica cumprido mesmo que o saldo desça, e pode ser reaberto.
 7. Editar e apagar movimentos com toque na linha, sem swipe.
@@ -454,3 +458,5 @@ Revê estas, porque não as perguntei:
 12. Duas builds: "Oiko Dev" para testes e a app verdadeira, para os meus dados de teste nunca se misturarem com os teus (ver PLAN.md).
 13. A meta tem de ser maior do que o valor atual do saldo, ao criar e ao reabrir.
 14. Botão "Registar entrada" no detalhe de um objetivo.
+15. Um acerto edita-se pelo valor com que o saldo ficou, e não pela diferença: o teclado não tem sinal de menos.
+16. A Floating Toolbar do saldo usa a cor do botão +, porque na cor das superfícies confundia-se com as linhas por baixo.

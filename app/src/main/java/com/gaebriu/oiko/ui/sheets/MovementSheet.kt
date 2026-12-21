@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,17 +56,27 @@ import com.gaebriu.oiko.ui.components.AnimatedAmount
 import com.gaebriu.oiko.ui.components.Keypad
 import com.gaebriu.oiko.ui.components.appLocale
 import com.gaebriu.oiko.ui.theme.Numbers
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * The sheet that registers money in, money out or a transfer. [type] and [balanceId] are where it
- * starts. Needs at least one active balance in [overview].
+ * starts. Needs at least one active balance in [overview]. With [editing] it opens filled in and
+ * changes that transaction, or deletes it.
  */
 @Composable
-fun MovementSheet(type: MovementType, balanceId: Long?, overview: Overview, onDismiss: () -> Unit, onSave: (Movement) -> Unit) {
-    val active = overview.active
+fun MovementSheet(
+    type: MovementType,
+    balanceId: Long?,
+    overview: Overview,
+    onDismiss: () -> Unit,
+    editing: Movement? = null,
+    onDelete: () -> Unit = {},
+    onSave: (Movement) -> Unit,
+) {
+    // An archived balance takes no new transactions, but the ones it has can be corrected.
+    val choices = overview.balances.filter { !it.balance.archived || it.balance.id == editing?.balanceId || it.balance.id == editing?.toBalanceId }
     val sheetState = rememberFullSheetState()
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
@@ -71,25 +84,27 @@ fun MovementSheet(type: MovementType, balanceId: Long?, overview: Overview, onDi
     fun close() { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
 
     var kind by remember { mutableStateOf(type) }
-    var fromId by remember { mutableLongStateOf(balanceId ?: active.first().balance.id) }
-    var toId by remember { mutableStateOf(active.firstOrNull { it.balance.id != fromId }?.balance?.id) }
-    val from = active.firstOrNull { it.balance.id == fromId } ?: active.first()
-    val to = active.firstOrNull { it.balance.id == toId }
+    var fromId by remember { mutableLongStateOf(balanceId ?: choices.first().balance.id) }
+    var toId by remember { mutableStateOf(editing?.toBalanceId ?: choices.firstOrNull { it.balance.id != fromId }?.balance?.id) }
+    val from = choices.firstOrNull { it.balance.id == fromId } ?: choices.first()
+    val to = choices.firstOrNull { it.balance.id == toId }
     val transfer = kind == MovementType.TRANSFER
     val crossCurrency = transfer && to != null && to.balance.currency != from.balance.currency
 
-    var sent by remember { mutableStateOf(AmountInput(fractionDigits = Money.fractionDigits(from.balance.currency))) }
+    var sent by remember { mutableStateOf(AmountInput.of(editing?.amount ?: 0, Money.fractionDigits(from.balance.currency))) }
     val toCurrency = to?.balance?.currency ?: from.balance.currency
-    var received by remember(toCurrency) { mutableStateOf(AmountInput(fractionDigits = Money.fractionDigits(toCurrency))) }
+    // The amount that arrived only makes sense in the currency it arrived in.
+    val arrived = editing?.toAmount?.takeIf { overview.find(editing.toBalanceId)?.balance?.currency == toCurrency } ?: 0
+    var received by remember(toCurrency) { mutableStateOf(AmountInput.of(arrived, Money.fractionDigits(toCurrency))) }
     var typingReceived by remember { mutableStateOf(false) }
     val onReceived = crossCurrency && typingReceived
-    var date by remember { mutableStateOf(LocalDate.now()) }
-    var note by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf(editing?.date ?: LocalDate.now()) }
+    var note by remember { mutableStateOf(editing?.note.orEmpty()) }
     var writingNote by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Int?>(null) }
     fun pickFrom(id: Long) {
         fromId = id
-        sent = sent.withFractionDigits(Money.fractionDigits(active.first { it.balance.id == id }.balance.currency))
+        sent = sent.withFractionDigits(Money.fractionDigits(choices.first { it.balance.id == id }.balance.currency))
         error = null
     }
     val shake = remember { Animatable(0f) }
@@ -112,7 +127,7 @@ fun MovementSheet(type: MovementType, balanceId: Long?, overview: Overview, onDi
         } else {
             Movement(type = kind, balanceId = from.balance.id, amount = amount, date = date, note = cleanNote, createdAt = 0)
         }
-        onSave(movement)
+        onSave(if (editing == null) movement else movement.copy(id = editing.id, createdAt = editing.createdAt))
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         if (another) {
             sent = sent.clear(); received = received.clear(); note = ""; error = null; typingReceived = false
@@ -126,50 +141,57 @@ fun MovementSheet(type: MovementType, balanceId: Long?, overview: Overview, onDi
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            TypeToggle(kind, transferEnabled = active.size >= 2) { kind = it; error = null }
-            Spacer(Modifier.height(24.dp))
-
+            // On a short screen or with a large font this part scrolls, so the keypad and the buttons are always in reach.
             Column(
-                Modifier.offset { IntOffset(shake.value.roundToInt(), 0) },
+                Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (crossCurrency) {
-                    TypedAmount(sent, from.balance.currency, stringResource(R.string.sent), focused = !onReceived, compact = true) { typingReceived = false }
-                    Spacer(Modifier.height(8.dp))
-                    TypedAmount(received, toCurrency, stringResource(R.string.received), focused = onReceived, compact = true) { typingReceived = true }
-                    val rate = ExchangeRate.of(sent.minor, sent.fractionDigits, received.minor, received.fractionDigits)
-                    Text(
-                        rate?.let { MoneyFormat.rate(it, from.balance.currency, toCurrency, locale) } ?: " ",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    TypedAmount(sent, from.balance.currency, null, focused = true, compact = false) {}
-                }
-            }
-            Text(
-                error?.let { stringResource(it) } ?: " ",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
-            Spacer(Modifier.height(8.dp))
+                TypeToggle(kind, transferEnabled = choices.size >= 2) { kind = it; error = null }
+                Spacer(Modifier.height(if (crossCurrency) 12.dp else 24.dp))
 
-            FlowRow(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            ) {
-                if (transfer) {
-                    BalanceChip(from, active, ::pickFrom, prefix = stringResource(R.string.from))
-                    BalanceChip(to ?: from, active, { toId = it; error = null }, prefix = stringResource(R.string.to))
-                } else {
-                    BalanceChip(from, active, ::pickFrom)
+                Column(
+                    Modifier.offset { IntOffset(shake.value.roundToInt(), 0) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (crossCurrency) {
+                        TypedAmount(sent, from.balance.currency, stringResource(R.string.sent), focused = !onReceived, compact = true) { typingReceived = false }
+                        Spacer(Modifier.height(8.dp))
+                        TypedAmount(received, toCurrency, stringResource(R.string.received), focused = onReceived, compact = true) { typingReceived = true }
+                        val rate = ExchangeRate.of(sent.minor, sent.fractionDigits, received.minor, received.fractionDigits)
+                        // An error takes the place of the rate: this is the tallest sheet, and a line less is a chip more in view.
+                        Text(
+                            error?.let { stringResource(it) } ?: rate?.let { MoneyFormat.rate(it, from.balance.currency, toCurrency, locale) } ?: " ",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        TypedAmount(sent, from.balance.currency, null, focused = true, compact = false) {}
+                    }
                 }
-                DateChip(date) { date = it }
-                AssistChip(
-                    onClick = { writingNote = true },
-                    label = { Text(note.ifBlank { stringResource(R.string.note) }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    leadingIcon = { Icon(painterResource(R.drawable.ic_notes), null, Modifier.size(18.dp)) },
+                if (!crossCurrency) Text(
+                    error?.let { stringResource(it) } ?: " ",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
                 )
+                Spacer(Modifier.height(8.dp))
+
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                ) {
+                    if (transfer) {
+                        BalanceChip(from, choices, ::pickFrom, prefix = stringResource(R.string.from))
+                        BalanceChip(to ?: from, choices, { toId = it; error = null }, prefix = stringResource(R.string.to))
+                    } else {
+                        BalanceChip(from, choices, ::pickFrom)
+                    }
+                    DateChip(date) { date = it }
+                    AssistChip(
+                        onClick = { writingNote = true },
+                        label = { Text(note.ifBlank { stringResource(R.string.note) }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_notes), null, Modifier.size(18.dp)) },
+                    )
+                }
             }
             Spacer(Modifier.height(16.dp))
 
@@ -180,10 +202,13 @@ fun MovementSheet(type: MovementType, balanceId: Long?, overview: Overview, onDi
                     input = if (onReceived) received else sent,
                     onChange = { if (onReceived) received = it else sent = it; error = null },
                     onReject = { refuse() },
+                    // The two amounts of an exchange take the room of the taller keys.
+                    keyHeight = if (crossCurrency && LocalWindowInfo.current.containerDpSize.height < 840.dp) 48.dp else 64.dp,
                 )
             }
             Spacer(Modifier.height(16.dp))
-            SaveSplitButton(onSave = { save(false) }, onSaveAnother = { save(true) })
+            if (editing == null) SaveSplitButton(onSave = { save(false) }, onSaveAnother = { save(true) })
+            else EditButtons(onDelete = { onDelete(); close() }, onSave = { save(false) })
         }
     }
 }
