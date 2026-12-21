@@ -1,0 +1,28 @@
+# Gradle / Android Studio
+.gradle/
+.kotlin/
+build/
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+
+# Assinatura e APKs/AABs
+*.jks
+*.keystore
+keystore.properties
+*.apk
+*.aab
+
+# Credenciais
+.env
+.env.*
+google-services.json
+
+# Logs e sistema
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

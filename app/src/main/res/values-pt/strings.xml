@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_balances">Saldos</string>
+    <string name="nav_transactions">Movimentos</string>
+    <string name="nav_goals">Objetivos</string>
+
+    <string name="balances_empty_title">Ainda não tens saldos.</string>
+    <string name="balances_empty_body">Cria um para cada sítio onde guardas dinheiro.</string>
+    <string name="action_create_balance">Criar saldo</string>
+
+    <string name="transactions_empty_title">Ainda não há movimentos.</string>
+    <string name="transactions_empty_body">Regista o primeiro com o botão +.</string>
+    <string name="transactions_empty_body_no_balances">Os movimentos entram e saem dos saldos. Cria primeiro um saldo.</string>
+
+    <string name="goals_empty_title">Ainda não tens objetivos.</string>
+    <string name="goals_empty_body">Um objetivo segue o valor de um saldo até à meta.</string>
+
+    <string name="today">Hoje</string>
+    <string name="yesterday">Ontem</string>
+    <string name="total">Total</string>
+    <string name="archived_group">Arquivados (%d)</string>
+    <string name="archived_note">Arquivado. Fica fora dos totais e não recebe movimentos.</string>
+
+    <string name="type_in">Entrada</string>
+    <string name="type_out">Saída</string>
+    <string name="type_transfer">Transferência</string>
+    <string name="type_adjust">Acerto</string>
+    <string name="action_in">Entrada</string>
+    <string name="action_out">Saída</string>
+    <string name="action_transfer">Transferir</string>
+    <string name="action_adjust">Acertar</string>
+    <string name="fab_open">Registar movimento</string>
+    <string name="fab_close">Fechar menu</string>
+
+    <string name="action_save">Guardar</string>
+    <string name="action_save_another">Guardar e registar outro</string>
+    <string name="save_options">Outras formas de guardar</string>
+    <string name="action_choose">Escolher</string>
+    <string name="date_title">Data do movimento</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_done">Concluir</string>
+    <string name="action_back">Voltar</string>
+    <string name="action_edit">Editar</string>
+    <string name="action_archive">Arquivar</string>
+    <string name="action_unarchive">Desarquivar</string>
+    <string name="action_delete">Apagar</string>
+    <string name="action_undo">Anular</string>
+    <string name="action_use_amount">Usar este valor</string>
+    <string name="more_options">Mais opções</string>
+
+    <string name="key_backspace">Apagar último algarismo</string>
+    <string name="amount_spoken">Valor, %s</string>
+    <string name="sent">Saiu</string>
+    <string name="received">Entrou</string>
+    <string name="from">De</string>
+    <string name="to">Para</string>
+    <string name="note">Nota</string>
+    <string name="error_amount">Escreve um valor maior que zero.</string>
+    <string name="error_same_balance">Escolhe dois saldos diferentes.</string>
+    <string name="transfer_between">%1$s → %2$s</string>
+
+    <string name="adjust_title">Acertar saldo</string>
+    <string name="adjust_delta">Acerto de %s</string>
+    <string name="adjust_same">O valor é igual ao atual.</string>
+
+    <string name="new_balance">Novo saldo</string>
+    <string name="edit_balance">Editar saldo</string>
+    <string name="name">Nome</string>
+    <string name="error_name">Escreve um nome.</string>
+    <string name="currency">Moeda</string>
+    <string name="currency_locked">A moeda não muda depois do primeiro movimento.</string>
+    <string name="currency_search">Procurar moeda</string>
+    <string name="currency_in_use">Em uso</string>
+    <string name="currency_all">Todas as moedas</string>
+    <string name="currency_none">Nenhuma moeda com esse nome.</string>
+    <string name="shape">Forma</string>
+    <string name="initial_amount">Valor inicial</string>
+    <string name="initial_amount_hint">Fica registado como primeiro acerto.</string>
+
+    <string name="archive_title">Arquivar %s?</string>
+    <string name="archive_body">%1$s ainda tem %2$s. Enquanto estiver arquivado, fica fora dos totais.</string>
+    <string name="delete_title">Apagar %s?</string>
+    <plurals name="delete_movements">
+        <item quantity="one">Vai também %d movimento.</item>
+        <item quantity="many">Vão também %d movimentos.</item>
+        <item quantity="other">Vão também %d movimentos.</item>
+    </plurals>
+    <plurals name="delete_movements_goal">
+        <item quantity="one">Vai também %1$d movimento e o objetivo %2$s.</item>
+        <item quantity="many">Vão também %1$d movimentos e o objetivo %2$s.</item>
+        <item quantity="other">Vão também %1$d movimentos e o objetivo %2$s.</item>
+    </plurals>
+    <string name="delete_goal">Vai também o objetivo %s.</string>
+    <plurals name="delete_transfers">
+        <item quantity="one">A transferência com %2$s fica lá como movimento simples.</item>
+        <item quantity="many">As %1$d transferências com %2$s ficam lá como movimentos simples.</item>
+        <item quantity="other">As %1$d transferências com %2$s ficam lá como movimentos simples.</item>
+    </plurals>
+    <plurals name="delete_transfers_many">
+        <item quantity="one">A %d transferência com outros saldos fica lá como movimento simples.</item>
+        <item quantity="many">As %d transferências com outros saldos ficam lá como movimentos simples.</item>
+        <item quantity="other">As %d transferências com outros saldos ficam lá como movimentos simples.</item>
+    </plurals>
+    <string name="note_transfer_to">Transferência para %s (apagado)</string>
+    <string name="note_transfer_from">Transferência de %s (apagado)</string>
+    <string name="balance_deleted">Saldo apagado</string>
+
+    <string name="shape_circle">Círculo</string>
+    <string name="shape_square">Quadrado</string>
+    <string name="shape_slanted">Quadrado inclinado</string>
+    <string name="shape_arch">Arco</string>
+    <string name="shape_pill">Pílula</string>
+    <string name="shape_oval">Oval</string>
+    <string name="shape_diamond">Losango</string>
+    <string name="shape_gem">Gema</string>
+    <string name="shape_pentagon">Pentágono</string>
+    <string name="shape_sunny">Sol</string>
+    <string name="shape_cookie4">Bolacha de quatro lados</string>
+    <string name="shape_cookie6">Bolacha de seis lados</string>
+    <string name="shape_clover4">Trevo</string>
+    <string name="shape_flower">Flor</string>
+    <string name="shape_puffy">Nuvem</string>
+    <string name="shape_ghostish">Fantasma</string>
+    <string name="shape_softburst">Selo</string>
+</resources>

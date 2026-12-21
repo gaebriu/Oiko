@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_balances">Balances</string>
+    <string name="nav_transactions">Transactions</string>
+    <string name="nav_goals">Goals</string>
+
+    <string name="balances_empty_title">No balances yet.</string>
+    <string name="balances_empty_body">Create one for each place you keep money.</string>
+    <string name="action_create_balance">Create balance</string>
+
+    <string name="transactions_empty_title">No transactions yet.</string>
+    <string name="transactions_empty_body">Add the first one with the + button.</string>
+    <string name="transactions_empty_body_no_balances">Transactions go in and out of balances. Create a balance first.</string>
+
+    <string name="goals_empty_title">No goals yet.</string>
+    <string name="goals_empty_body">A goal follows one balance until it reaches the target.</string>
+
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="total">Total</string>
+    <string name="archived_group">Archived (%d)</string>
+    <string name="archived_note">Archived. It stays out of the totals and takes no transactions.</string>
+
+    <string name="type_in">Money in</string>
+    <string name="type_out">Money out</string>
+    <string name="type_transfer">Transfer</string>
+    <string name="type_adjust">Adjustment</string>
+    <string name="action_in">Money in</string>
+    <string name="action_out">Money out</string>
+    <string name="action_transfer">Transfer</string>
+    <string name="action_adjust">Adjust</string>
+    <string name="fab_open">Add transaction</string>
+    <string name="fab_close">Close menu</string>
+
+    <string name="action_save">Save</string>
+    <string name="action_save_another">Save and add another</string>
+    <string name="save_options">More ways to save</string>
+    <string name="action_choose">Choose</string>
+    <string name="date_title">Transaction date</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_done">Done</string>
+    <string name="action_back">Back</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_archive">Archive</string>
+    <string name="action_unarchive">Unarchive</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_use_amount">Use amount</string>
+    <string name="more_options">More options</string>
+
+    <string name="key_backspace">Delete last digit</string>
+    <string name="amount_spoken">Amount, %s</string>
+    <string name="sent">Sent</string>
+    <string name="received">Received</string>
+    <string name="from">From</string>
+    <string name="to">To</string>
+    <string name="note">Note</string>
+    <string name="error_amount">Enter an amount above zero.</string>
+    <string name="error_same_balance">Pick two different balances.</string>
+    <string name="transfer_between">%1$s → %2$s</string>
+
+    <string name="adjust_title">Adjust balance</string>
+    <string name="adjust_delta">Adjustment of %s</string>
+    <string name="adjust_same">That is the current amount.</string>
+
+    <string name="new_balance">New balance</string>
+    <string name="edit_balance">Edit balance</string>
+    <string name="name">Name</string>
+    <string name="error_name">Enter a name.</string>
+    <string name="currency">Currency</string>
+    <string name="currency_locked">The currency stays fixed after the first transaction.</string>
+    <string name="currency_search">Search currencies</string>
+    <string name="currency_in_use">In use</string>
+    <string name="currency_all">All currencies</string>
+    <string name="currency_none">No currency by that name.</string>
+    <string name="shape">Shape</string>
+    <string name="initial_amount">Starting amount</string>
+    <string name="initial_amount_hint">Saved as the first adjustment.</string>
+
+    <string name="archive_title">Archive %s?</string>
+    <string name="archive_body">%1$s still holds %2$s. While archived, it stays out of the totals.</string>
+    <string name="delete_title">Delete %s?</string>
+    <plurals name="delete_movements">
+        <item quantity="one">Its %d transaction goes too.</item>
+        <item quantity="other">Its %d transactions go too.</item>
+    </plurals>
+    <plurals name="delete_movements_goal">
+        <item quantity="one">Its %1$d transaction and the goal %2$s go too.</item>
+        <item quantity="other">Its %1$d transactions and the goal %2$s go too.</item>
+    </plurals>
+    <string name="delete_goal">The goal %s goes too.</string>
+    <plurals name="delete_transfers">
+        <item quantity="one">The transfer with %2$s stays there as a regular transaction.</item>
+        <item quantity="other">The %1$d transfers with %2$s stay there as regular transactions.</item>
+    </plurals>
+    <plurals name="delete_transfers_many">
+        <item quantity="one">The %d transfer with other balances stays there as a regular transaction.</item>
+        <item quantity="other">The %d transfers with other balances stay there as regular transactions.</item>
+    </plurals>
+    <string name="note_transfer_to">Transfer to %s (deleted)</string>
+    <string name="note_transfer_from">Transfer from %s (deleted)</string>
+    <string name="balance_deleted">Balance deleted</string>
+
+    <string name="shape_circle">Circle</string>
+    <string name="shape_square">Square</string>
+    <string name="shape_slanted">Slanted square</string>
+    <string name="shape_arch">Arch</string>
+    <string name="shape_pill">Pill</string>
+    <string name="shape_oval">Oval</string>
+    <string name="shape_diamond">Diamond</string>
+    <string name="shape_gem">Gem</string>
+    <string name="shape_pentagon">Pentagon</string>
+    <string name="shape_sunny">Sun</string>
+    <string name="shape_cookie4">Four-sided cookie</string>
+    <string name="shape_cookie6">Six-sided cookie</string>
+    <string name="shape_clover4">Clover</string>
+    <string name="shape_flower">Flower</string>
+    <string name="shape_puffy">Cloud</string>
+    <string name="shape_ghostish">Ghost</string>
+    <string name="shape_softburst">Seal</string>
+</resources>

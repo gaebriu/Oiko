@@ -1,0 +1,77 @@
+package com.gaebriu.oiko.ui.components
+
+import android.icu.text.DateFormat
+import android.icu.util.ULocale
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.gaebriu.oiko.R
+import com.gaebriu.oiko.ui.theme.BalanceShape
+import com.gaebriu.oiko.ui.theme.PolygonShape
+import com.gaebriu.oiko.ui.theme.SmoothCornerShape
+import com.gaebriu.oiko.ui.theme.flexStyle
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Date
+
+/** The app's locale (it can differ from the system's), for ICU. */
+@Composable
+fun appLocale(): ULocale {
+    val configuration = LocalConfiguration.current
+    return remember(configuration) { ULocale.forLocale(configuration.locales[0]) }
+}
+
+/** "Hoje", "Ontem", "19 dez." and, for other years, "19 dez. 2025". */
+@Composable
+fun dayLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String {
+    val locale = appLocale()
+    return when (date) {
+        today -> stringResource(R.string.today)
+        today.minusDays(1) -> stringResource(R.string.yesterday)
+        else -> remember(date, locale) {
+            val skeleton = if (date.year == today.year) "dMMM" else "dMMMy"
+            DateFormat.getInstanceForSkeleton(skeleton, locale).format(Date.from(date.atStartOfDay(ZoneId.systemDefault()).toInstant()))
+        }
+    }
+}
+
+/** The first letter of a name, kept whole when it is an emoji or another surrogate pair. */
+fun initialOf(name: String): String = name.trim().let { if (it.isEmpty()) "" else String(Character.toChars(it.codePointAt(0))).uppercase() }
+
+/** A balance's shape in secondaryContainer with the initial of its name. Decorative for TalkBack. */
+@Composable
+fun BalanceAvatar(shape: BalanceShape, name: String, size: Dp, modifier: Modifier = Modifier) {
+    val fontScale = LocalDensity.current.fontScale
+    Box(
+        modifier.size(size).clearAndSetSemantics {}.background(MaterialTheme.colorScheme.secondaryContainer, PolygonShape(shape.polygon)),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Sized from the shape, not from the font scale: the letter must stay inside it.
+        val letter = (size.value * 0.42f / fontScale)
+        Text(
+            initialOf(name),
+            style = flexStyle(letter.toInt().coerceAtLeast(6), (letter * 1.2f).toInt().coerceAtLeast(8), 600).copy(fontSize = letter.sp),
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+    }
+}
+
+/** Grouped list rows: 28 dp at the group's outer corners, 6 dp between rows. */
+fun groupShape(index: Int, count: Int): SmoothCornerShape {
+    val top = if (index == 0) 28.dp else 6.dp
+    val bottom = if (index == count - 1) 28.dp else 6.dp
+    return SmoothCornerShape(top, bottom)
+}

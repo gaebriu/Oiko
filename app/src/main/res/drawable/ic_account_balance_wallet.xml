@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded, FILL 1, wght 600 (Apache License 2.0) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="960" android:viewportHeight="960"
+    android:autoMirrored="false">
+    <group android:translateY="960">
+        <path android:fillColor="@android:color/white" android:pathData="M206.78-100.78q-44.3 0-75.15-30.85-30.85-30.85-30.85-75.15v-546.44q0-44.3 30.85-75.15 30.85-30.85 75.15-30.85h546.44q44.3 0 75.15 30.85 30.85 30.85 30.85 75.15H521.13q-67.61 0-110.98 43.37-43.37 43.37-43.37 110.98V-360q0 67.61 43.37 110.41 43.37 42.81 110.98 42.81h338.09q0 44.3-30.85 75.15-30.85 30.85-75.15 30.85H206.78ZM521.13-280q-32.43 0-56.78-23.78Q440-327.57 440-360v-238.87q0-32.43 24.35-56.78T521.13-680h296.96q32.43 0 56.78 24.35t24.35 56.78V-360q0 32.43-24.35 56.22Q850.52-280 818.09-280H521.13ZM683-437q17-17 17-43t-17-43q-17-17-43-17t-43 17q-17 17-17 43t17 43q17 17 43 17t43-17Z" />
+    </group>
+</vector>
