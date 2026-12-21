@@ -19,13 +19,13 @@ import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -45,18 +45,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gaebriu.oiko.R
 import com.gaebriu.oiko.container
 import com.gaebriu.oiko.data.BalanceWithValue
 import com.gaebriu.oiko.data.MovementType
 import com.gaebriu.oiko.data.Overview
+import com.gaebriu.oiko.money.GoalMath
 import com.gaebriu.oiko.money.MoneyFormat
 import com.gaebriu.oiko.ui.BalanceRoute
 import com.gaebriu.oiko.ui.EditBalanceRoute
+import com.gaebriu.oiko.ui.GoalRoute
 import com.gaebriu.oiko.ui.LocalActions
 import com.gaebriu.oiko.ui.components.AnimatedAmount
 import com.gaebriu.oiko.ui.components.BalanceAvatar
+import com.gaebriu.oiko.ui.components.MenuItem
 import com.gaebriu.oiko.ui.components.appLocale
 import com.gaebriu.oiko.ui.components.shared
 import com.gaebriu.oiko.ui.theme.BalanceShape
@@ -120,6 +122,8 @@ fun BalanceScreen(id: Long, overview: Overview?) {
                 },
             )
         },
+        // Above the floating toolbar. Deleting this balance's goal comes back here, with its Undo.
+        snackbarHost = { SnackbarHost(actions.snackbar, Modifier.padding(bottom = 100.dp)) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             Column(
@@ -141,6 +145,17 @@ fun BalanceScreen(id: Long, overview: Overview?) {
                     style = Numbers.hero,
                     modifier = shared("value-$id", text = true),
                 )
+                overview?.goalOf(id)?.goal?.let { goal ->
+                    val percent = MoneyFormat.percent(GoalMath.percent(item.value, goal.target), locale)
+                    TextButton(onClick = { actions.open(GoalRoute(goal.id)) }) {
+                        Text(
+                            if (goal.reachedAt != null) stringResource(R.string.goal_line_reached, goal.name)
+                            else stringResource(R.string.goal_line, goal.name, percent),
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
                 if (balance.archived) {
                     Spacer(Modifier.height(16.dp))
                     Text(
@@ -192,14 +207,13 @@ fun BalanceScreen(id: Long, overview: Overview?) {
 private fun DeleteDialog(item: BalanceWithValue, overview: Overview, onDismiss: () -> Unit) {
     val actions = LocalActions.current
     val container = LocalContext.current.container
-    val goals by container.repository.goals.collectAsStateWithLifecycle(initialValue = emptyList())
     val balance = item.balance
     val id = balance.id
     val related = overview.movements.filter { it.balanceId == id || it.toBalanceId == id }
     val transfers = related.filter { it.type == MovementType.TRANSFER }
     val gone = related.size - transfers.size
     val counterparts = transfers.map { if (it.balanceId == id) it.toBalanceId else it.balanceId }.distinct()
-    val goal = goals.firstOrNull { it.balanceId == id }
+    val goal = overview.goalOf(id)?.goal
     val lines = buildList {
         when {
             gone > 0 && goal != null -> add(pluralStringResource(R.plurals.delete_movements_goal, gone, gone, goal.name))
@@ -234,15 +248,6 @@ private fun DeleteDialog(item: BalanceWithValue, overview: Overview, onDismiss: 
             }) { Text(stringResource(R.string.action_delete)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
-}
-
-@Composable
-private fun MenuItem(@StringRes label: Int, @DrawableRes icon: Int, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = { Text(stringResource(label)) },
-        leadingIcon = { Icon(painterResource(icon), contentDescription = null) },
-        onClick = onClick,
     )
 }
 

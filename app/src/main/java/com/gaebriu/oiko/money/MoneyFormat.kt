@@ -6,6 +6,7 @@ import android.icu.number.NumberFormatter.DecimalSeparatorDisplay
 import android.icu.number.NumberFormatter.SignDisplay
 import android.icu.number.Precision
 import android.icu.util.Currency
+import android.icu.util.MeasureUnit
 import android.icu.util.ULocale
 import java.math.BigDecimal
 
@@ -19,21 +20,38 @@ object MoneyFormat {
 
     private fun decimal(minor: Long, currency: String) = BigDecimal.valueOf(minor, Money.fractionDigits(currency))
 
-    /** "1240,50 €" in pt-PT, "€1,240.50" in English; [signed] adds "+" to positive amounts. Negatives use a true minus sign (−). */
-    fun format(minor: Long, currency: String, locale: ULocale = ULocale.getDefault(), signed: Boolean = false): String =
-        cached("f|$currency|$locale|$signed") {
+    /** All of the currency's decimals, or none when [short] and the amount is whole. */
+    private fun decimals(minor: Long, currency: String, short: Boolean): Int {
+        val digits = Money.fractionDigits(currency)
+        return if (short && minor % Money.pow10(digits) == 0L) 0 else digits
+    }
+
+    /**
+     * "1240,50 €" in pt-PT, "€1,240.50" in English; [signed] adds "+" to positive amounts and [short]
+     * writes "1200 €" instead of "1200,00 €" (goals). Negatives use a true minus sign (−).
+     */
+    fun format(minor: Long, currency: String, locale: ULocale = ULocale.getDefault(), signed: Boolean = false, short: Boolean = false): String {
+        val decimals = decimals(minor, currency, short)
+        return cached("f|$currency|$locale|$signed|$decimals") {
             base(currency, locale)
-                .precision(Precision.fixedFraction(Money.fractionDigits(currency)))
+                .precision(Precision.fixedFraction(decimals))
                 .sign(if (signed) SignDisplay.EXCEPT_ZERO else SignDisplay.AUTO)
         }.format(decimal(minor, currency)).toString().replace('-', '\u2212')
+    }
 
     /** "1240,50 euros": what TalkBack reads. */
-    fun spoken(minor: Long, currency: String, locale: ULocale = ULocale.getDefault()): String =
-        cached("s|$currency|$locale") {
+    fun spoken(minor: Long, currency: String, locale: ULocale = ULocale.getDefault(), short: Boolean = false): String {
+        val decimals = decimals(minor, currency, short)
+        return cached("s|$currency|$locale|$decimals") {
             base(currency, locale)
-                .precision(Precision.fixedFraction(Money.fractionDigits(currency)))
+                .precision(Precision.fixedFraction(decimals))
                 .unitWidth(NumberFormatter.UnitWidth.FULL_NAME)
         }.format(decimal(minor, currency)).toString()
+    }
+
+    /** "72%", with the locale's spacing. */
+    fun percent(percent: Int, locale: ULocale = ULocale.getDefault()): String =
+        cached("p|$locale") { NumberFormatter.withLocale(locale).unit(MeasureUnit.PERCENT) }.format(percent).toString()
 
     /** The keypad's amount as typed so far: "12, €" right after the decimal key, then "12,5 €". */
     fun typing(input: AmountInput, currency: String, locale: ULocale = ULocale.getDefault()): String =

@@ -140,27 +140,43 @@ fun DateChip(date: LocalDate, onPick: (LocalDate) -> Unit) {
     if (picking) {
         // A future date would count in the balance before the money exists, so the picker stops at today.
         val today = LocalDate.now()
-        val state = rememberDatePickerState(
-            initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-            yearRange = DatePickerDefaults.YearRange.first..today.year,
-            selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long) = Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate() <= today
-                override fun isSelectableYear(year: Int) = year <= today.year
-            },
-        )
-        DatePickerDialog(
-            onDismissRequest = { picking = false },
-            confirmButton = {
-                TextButton(onClick = {
+        DayPicker(date, stringResource(R.string.date_title), DatePickerDefaults.YearRange.first..today.year, { it <= today }, { picking = false }, onPick)
+    }
+}
+
+/** The date picker dialog. Only days that pass [selectable], inside [years], can be chosen. */
+@Composable
+fun DayPicker(
+    initial: LocalDate?,
+    title: String,
+    years: IntRange,
+    selectable: (LocalDate) -> Boolean,
+    onDismiss: () -> Unit,
+    onPick: (LocalDate) -> Unit,
+) {
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = initial?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+        yearRange = years,
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = selectable(Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate())
+            override fun isSelectableYear(year: Int) = year in years
+        },
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
                     state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
-                    picking = false
-                }) { Text(stringResource(R.string.action_choose)) }
-            },
-            dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.action_cancel)) } },
-        ) {
-            // Material's own title speaks formally; the app talks to the user as "tu".
-            DatePicker(state, title = { Text(stringResource(R.string.date_title), Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)) })
-        }
+                    onDismiss()
+                },
+                enabled = state.selectedDateMillis != null,
+            ) { Text(stringResource(R.string.action_choose)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    ) {
+        // Material's own title speaks formally; the app talks to the user as "tu".
+        DatePicker(state, title = { Text(title, Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)) })
     }
 }
 

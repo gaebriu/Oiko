@@ -2,6 +2,7 @@ package com.gaebriu.oiko.data
 
 import androidx.room.Dao
 import androidx.room.Database
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.RoomDatabase
@@ -9,6 +10,8 @@ import androidx.room.Transaction
 import androidx.room.TypeConverters
 import androidx.room.Update
 import androidx.room.Upsert
+import com.gaebriu.oiko.money.GoalMath
+import com.gaebriu.oiko.money.Ledger
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -26,12 +29,17 @@ abstract class OikoDao {
     @Update abstract suspend fun update(balance: Balance)
     @Insert abstract suspend fun insert(movement: Movement): Long
     @Insert abstract suspend fun insert(goal: Goal): Long
+    @Update abstract suspend fun update(goal: Goal)
+    @Delete abstract suspend fun delete(goal: Goal)
     @Update abstract suspend fun update(movements: List<Movement>)
     @Upsert abstract suspend fun upsert(movements: List<Movement>)
 
     @Query("SELECT * FROM balance WHERE id = :id") abstract suspend fun balance(id: Long): Balance?
     @Query("SELECT * FROM movement WHERE balanceId = :id OR toBalanceId = :id") abstract suspend fun movementsOf(id: Long): List<Movement>
     @Query("SELECT * FROM goal WHERE balanceId = :id") abstract suspend fun goalOf(id: Long): Goal?
+    @Query("SELECT * FROM goal WHERE reachedAt IS NULL") abstract suspend fun openGoals(): List<Goal>
+    @Query("SELECT * FROM movement") abstract suspend fun allMovements(): List<Movement>
+    @Query("SELECT COALESCE(MAX(position), -1) FROM goal") abstract suspend fun maxGoalPosition(): Int
     @Query("SELECT COALESCE(MAX(position), -1) FROM balance") abstract suspend fun maxPosition(): Int
     @Query("UPDATE balance SET position = :position WHERE id = :id") abstract suspend fun setPosition(id: Long, position: Int)
     @Query("DELETE FROM balance WHERE id = :id") abstract suspend fun deleteBalanceRow(id: Long)
@@ -63,6 +71,26 @@ abstract class OikoDao {
         insert(deleted.balance)
         upsert(deleted.movements)
         deleted.goal?.let { insert(it) }
+    }
+
+    /** A new goal goes last. A balance takes one goal, so a second one (a double tap on Save) is ignored. */
+    @Transaction
+    open suspend fun createGoal(goal: Goal) {
+        if (goalOf(goal.balanceId) == null) insert(goal.copy(position = maxGoalPosition() + 1))
+    }
+
+    /** Undo, unless the balance is gone or took another goal in the meantime. */
+    @Transaction
+    open suspend fun restoreGoal(goal: Goal) {
+        if (balance(goal.balanceId) != null && goalOf(goal.balanceId) == null) insert(goal)
+    }
+
+    /** Stamps the open goals that got to their target and returns them, each one only this once. */
+    @Transaction
+    open suspend fun markReachedGoals(now: Long): List<Goal> {
+        val open = openGoals()
+        if (open.isEmpty()) return emptyList()
+        return GoalMath.newlyReached(open, Ledger.values(allMovements())).map { it.copy(reachedAt = now) }.onEach { update(it) }
     }
 
     @Transaction

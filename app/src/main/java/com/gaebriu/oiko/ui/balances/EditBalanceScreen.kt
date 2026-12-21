@@ -4,8 +4,6 @@ import android.content.res.Resources
 import android.icu.util.ULocale
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -65,6 +62,8 @@ import com.gaebriu.oiko.data.Overview
 import com.gaebriu.oiko.money.MoneyFormat
 import com.gaebriu.oiko.ui.EditBalanceRoute
 import com.gaebriu.oiko.ui.LocalActions
+import com.gaebriu.oiko.ui.components.NameLimit
+import com.gaebriu.oiko.ui.components.PickerField
 import com.gaebriu.oiko.ui.components.appLocale
 import com.gaebriu.oiko.ui.components.initialOf
 import com.gaebriu.oiko.ui.sheets.AmountSheet
@@ -75,8 +74,6 @@ import com.gaebriu.oiko.ui.theme.flexStyle
 import com.gaebriu.oiko.ui.theme.path
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-
-private const val NameLimit = 40
 
 /** Creates a balance when [id] is null, otherwise edits it. */
 @Composable
@@ -102,7 +99,8 @@ fun EditBalanceScreen(id: Long?, overview: Overview?) {
     var nameError by remember { mutableStateOf(false) }
     var pickingCurrency by remember { mutableStateOf(false) }
     var typingInitial by remember { mutableStateOf(false) }
-    val locked = id != null && ov.movements.any { it.balanceId == id || it.toBalanceId == id }
+    // A goal's target is stored in this currency too, so it fixes the currency as a transaction does.
+    val locked = id != null && (ov.goalOf(id) != null || ov.movements.any { it.balanceId == id || it.toBalanceId == id })
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     fun save() {
@@ -159,12 +157,26 @@ fun EditBalanceScreen(id: Long?, overview: Overview?) {
                 shape = MaterialTheme.shapes.large,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             )
-            CurrencyField(currency, locked) { pickingCurrency = true }
+            PickerField(
+                label = stringResource(R.string.currency),
+                value = remember(currency, locale) { currencyLabel(currency, locale) },
+                onClick = { pickingCurrency = true },
+                enabled = !locked,
+                support = if (locked) stringResource(R.string.currency_locked) else null,
+                icon = if (locked) null else R.drawable.ic_expand_more,
+            )
             ShapeGrid(shape) {
                 haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                 shape = it
             }
-            if (id == null) InitialAmountField(initial, currency) { typingInitial = true }
+            if (id == null) {
+                PickerField(
+                    label = stringResource(R.string.initial_amount),
+                    value = MoneyFormat.format(initial, currency, locale),
+                    onClick = { typingInitial = true },
+                    support = stringResource(R.string.initial_amount_hint),
+                )
+            }
         }
     }
 
@@ -197,43 +209,6 @@ private fun phoneCurrency(appLocale: ULocale): String =
         .firstNotNullOfOrNull { runCatching { java.util.Currency.getInstance(it).currencyCode }.getOrNull() } ?: "EUR"
 
 @Composable
-private fun CurrencyField(code: String, locked: Boolean, onClick: () -> Unit) {
-    val locale = appLocale()
-    val colors = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.large
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .border(1.dp, if (locked) colors.outlineVariant else colors.outline, shape)
-                .clickable(enabled = !locked, role = Role.Button, onClick = onClick)
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.currency), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                Text(
-                    remember(code, locale) { currencyLabel(code, locale) },
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (locked) colors.onSurfaceVariant else colors.onSurface,
-                )
-            }
-            if (!locked) Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, tint = colors.onSurfaceVariant)
-        }
-        if (locked) {
-            Text(
-                stringResource(R.string.currency_locked),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-        }
-    }
-}
-
-@Composable
 private fun ShapeGrid(selected: String, onPick: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -257,36 +232,6 @@ private fun ShapeGrid(selected: String, onPick: (String) -> Unit) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun InitialAmountField(initial: Long, currency: String, onClick: () -> Unit) {
-    val locale = appLocale()
-    val colors = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.large
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .border(1.dp, colors.outline, shape)
-                .clickable(role = Role.Button, onClick = onClick)
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.initial_amount), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                Text(MoneyFormat.format(initial, currency, locale), style = MaterialTheme.typography.bodyLarge)
-            }
-        }
-        Text(
-            stringResource(R.string.initial_amount_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
     }
 }
 

@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ScaffoldDefaults
@@ -30,38 +32,54 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.gaebriu.oiko.R
 import com.gaebriu.oiko.container
+import com.gaebriu.oiko.data.Goal
 import com.gaebriu.oiko.data.Movement
 import com.gaebriu.oiko.data.MovementType
+import com.gaebriu.oiko.data.Overview
 import com.gaebriu.oiko.ui.balances.BalanceScreen
 import com.gaebriu.oiko.ui.balances.BalancesScreen
 import com.gaebriu.oiko.ui.balances.EditBalanceScreen
 import com.gaebriu.oiko.ui.components.FitText
+import com.gaebriu.oiko.ui.goals.EditGoalScreen
+import com.gaebriu.oiko.ui.goals.GoalReachedCard
+import com.gaebriu.oiko.ui.goals.GoalScreen
 import com.gaebriu.oiko.ui.goals.GoalsScreen
+import com.gaebriu.oiko.ui.goals.reachedHaptic
 import com.gaebriu.oiko.ui.sheets.AdjustSheet
 import com.gaebriu.oiko.ui.sheets.MovementSheet
 import com.gaebriu.oiko.ui.transactions.TransactionsScreen
+import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import java.time.LocalDate
 
 @Serializable data object BalancesRoute : NavKey
 @Serializable data object TransactionsRoute : NavKey
@@ -69,6 +87,9 @@ import java.time.LocalDate
 @Serializable data class BalanceRoute(val id: Long) : NavKey
 /** Creates a balance when [id] is null. */
 @Serializable data class EditBalanceRoute(val id: Long? = null) : NavKey
+@Serializable data class GoalRoute(val id: Long) : NavKey
+/** Creates a goal when [id] is null; [reopen] opens a reached one again. */
+@Serializable data class EditGoalRoute(val id: Long? = null, val reopen: Boolean = false) : NavKey
 
 private enum class Tab(val route: NavKey, @StringRes val label: Int, @DrawableRes val icon: Int) {
     Balances(BalancesRoute, R.string.nav_balances, R.drawable.ic_account_balance_wallet),
@@ -106,7 +127,7 @@ private val fadeThrough = (
         scaleIn(tween(210, delayMillis = 90, easing = LinearOutSlowInEasing), initialScale = 0.92f)
     ) togetherWith fadeOut(tween(90, easing = FastOutLinearInEasing))
 
-/** Into and out of a balance: a crossfade, so the shape, name and value fly between the two screens. */
+/** Into and out of a balance or a goal: a crossfade, so the shape, name and value fly between the two screens. */
 private val crossfade: ContentTransform
     get() = fadeIn(spring(stiffness = 800f)) togetherWith fadeOut(spring(stiffness = 1600f))
 
@@ -114,6 +135,25 @@ private val detailTransitions =
     NavDisplay.transitionSpec { crossfade } +
         NavDisplay.popTransitionSpec { crossfade } +
         NavDisplay.predictivePopTransitionSpec { crossfade }
+
+private const val CardMillis = 4000L
+
+/** The "goal reached" card, at the top of whatever screen is open. */
+@Composable
+private fun ReachedCardHost(goal: Goal?, overview: Overview?, onOpen: (Long) -> Unit) {
+    // Keeps the goal while the card slides away.
+    var shown by remember { mutableStateOf(goal) }
+    if (goal != null) shown = goal
+    AnimatedVisibility(
+        visible = goal != null,
+        enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { -it },
+        exit = slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { -it },
+    ) {
+        val current = shown ?: return@AnimatedVisibility
+        val currency = overview?.find(current.balanceId)?.balance?.currency ?: return@AnimatedVisibility
+        GoalReachedCard(current, currency, onClick = { onOpen(current.id) }, Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp))
+    }
+}
 
 @Composable
 fun OikoApp() {
@@ -132,7 +172,8 @@ fun OikoApp() {
     val undoLabel = stringResource(R.string.action_undo)
     val actions = remember(backStack, undoLabel) {
         AppActions(
-            open = { backStack.add(it) },
+            // A route is only once in the stack: a double tap, or the card of a goal already open below, brings it up.
+            open = { backStack.remove(it); backStack.add(it) },
             close = { backStack.remove(it) },
             register = { type, id -> sheet = type to id },
             undo = { message, restore ->
@@ -144,6 +185,33 @@ fun OikoApp() {
             },
             snackbar = snackbar,
         )
+    }
+
+    var reached by remember { mutableStateOf<Goal?>(null) }
+    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val accessibility = LocalAccessibilityManager.current
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(Unit) {
+        // Only while the app is on screen: a goal reached from outside waits in the queue.
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            for (goal in repository.reachedGoals) {
+                try {
+                    snapshotFlow { sheet }.first { it == null } // a sheet would hide the card
+                } catch (e: CancellationException) {
+                    repository.reachedGoals.trySend(goal) // left the app with the sheet open: back in the queue
+                    throw e
+                }
+                if (backStack.lastOrNull() == GoalRoute(goal.id)) continue // that screen plays the moment itself
+                try {
+                    reached = goal
+                    launch { reachedHaptic(haptic, context) }
+                    delay(accessibility?.calculateRecommendedTimeoutMillis(CardMillis, containsText = true, containsControls = true) ?: CardMillis)
+                } finally {
+                    reached = null
+                }
+            }
+        }
     }
 
     CompositionLocalProvider(LocalActions provides actions) {
@@ -159,9 +227,11 @@ fun OikoApp() {
                         entryProvider = entryProvider {
                             entry<BalancesRoute> { BalancesScreen(overview) }
                             entry<TransactionsRoute> { TransactionsScreen(overview) }
-                            entry<GoalsRoute> { GoalsScreen() }
+                            entry<GoalsRoute> { GoalsScreen(overview) }
                             entry<BalanceRoute>(metadata = detailTransitions) { BalanceScreen(it.id, overview) }
                             entry<EditBalanceRoute>(metadata = detailTransitions) { EditBalanceScreen(it.id, overview) }
+                            entry<GoalRoute>(metadata = detailTransitions) { GoalScreen(it.id, overview, covered = sheet != null) }
+                            entry<EditGoalRoute>(metadata = detailTransitions) { EditGoalScreen(it.id, it.reopen, overview) }
                         },
                     )
                 }
@@ -189,6 +259,8 @@ fun OikoApp() {
                 }
             }
         }
+
+        ReachedCardHost(reached, overview) { reached = null; actions.open(GoalRoute(it)) }
 
         val open = sheet
         val current = overview
