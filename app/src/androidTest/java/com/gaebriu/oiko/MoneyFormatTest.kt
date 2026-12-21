@@ -27,6 +27,20 @@ class MoneyFormatTest {
         assertEquals("+3,20 €", MoneyFormat.format(320, "EUR", pt, signed = true).replace('\u00A0', ' ').replace('\u202F', ' '))
     }
 
+    @Test fun shortDropsOnlyEmptyDecimals() {
+        fun s(minor: Long, currency: String, locale: ULocale) =
+            MoneyFormat.format(minor, currency, locale, short = true).replace('\u00A0', ' ').replace('\u202F', ' ')
+        assertEquals("1200 €", s(120000, "EUR", pt))
+        assertEquals("1200,50 €", s(120050, "EUR", pt))
+        assertEquals("€1,200", s(120000, "EUR", en))
+        assertEquals("12 000 JP¥", s(12000, "JPY", pt))
+    }
+
+    @Test fun percent() {
+        assertEquals("72%", MoneyFormat.percent(72, pt).replace('\u00A0', ' '))
+        assertEquals("72%", MoneyFormat.percent(72, en))
+    }
+
     @Test fun typing() {
         fun t(text: String, digits: Int, currency: String) =
             MoneyFormat.typing(AmountInput(text, digits), currency, pt).replace('\u00A0', ' ').replace('\u202F', ' ')

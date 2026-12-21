@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.gaebriu.oiko.data.Goal
+import com.gaebriu.oiko.data.GoalWithValue
 import com.gaebriu.oiko.data.Movement
 import com.gaebriu.oiko.data.MovementType
 import com.gaebriu.oiko.data.OikoDatabase
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,14 +37,13 @@ class RepositoryTest {
         db.dao().insert(Goal(name = "Viagem", target = 50000, balanceId = revolut, position = 0, createdAt = 0))
 
         val before = repo.overview.first()
-        val goalsBefore = repo.goals.first()
 
         val deleted = repo.deleteBalance(revolut, "Transferência para Revolut (apagado)", "Transferência de Revolut (apagado)")!!
         val after = repo.overview.first()
         assertNull(after.find(revolut))
         assertEquals(before.find(conta)!!.value, after.find(conta)!!.value)
         assertEquals(before.find(mealheiro)!!.value, after.find(mealheiro)!!.value)
-        assertEquals(emptyList<Goal>(), repo.goals.first())
+        assertEquals(emptyList<GoalWithValue>(), after.goals)
         // Revolut's own adjustment and expense are gone; the two transfers stay, rewritten.
         assertEquals(before.movements.size - 2, after.movements.size)
 
@@ -50,7 +51,7 @@ class RepositoryTest {
         val restored = repo.overview.first()
         assertEquals(before.balances, restored.balances)
         assertEquals(before.movements.sortedBy { it.id }, restored.movements.sortedBy { it.id })
-        assertEquals(goalsBefore, repo.goals.first())
+        assertEquals(before.goals, restored.goals)
     }
 
     @Test fun zeroStartingAmountAddsNoMovement() = runBlocking {
@@ -64,5 +65,92 @@ class RepositoryTest {
         val c = repo.createBalance("C", "EUR", "circle", 0, day)
         repo.reorder(listOf(c, a, b))
         assertEquals(listOf(c, a, b), repo.overview.first().balances.map { it.balance.id })
+    }
+
+    private suspend fun move(type: MovementType, balance: Long, amount: Long, to: Long? = null, toAmount: Long? = null) =
+        repo.addMovement(Movement(type = type, balanceId = balance, amount = amount, toBalanceId = to, toAmount = toAmount, date = day, createdAt = 0))
+
+    private suspend fun goal(balance: Long, target: Long, name: String = "Viagem") =
+        repo.createGoal(Goal(name = name, target = target, balanceId = balance, position = 0, createdAt = 0))
+
+    private suspend fun theGoal() = repo.overview.first().goals.single().goal
+
+    @Test fun goalIsReachedOnceAndStaysReached() = runBlocking {
+        val a = repo.createBalance("Mealheiro", "EUR", "gem", 90000, day)
+        goal(a, 100000)
+        move(MovementType.IN, a, 9999)
+        assertNull(theGoal().reachedAt)
+        assertNull(repo.reachedGoals.tryReceive().getOrNull())
+
+        move(MovementType.IN, a, 1)
+        val at = theGoal().reachedAt
+        assertNotNull(at)
+        assertEquals("Viagem", repo.reachedGoals.tryReceive().getOrNull()?.name)
+
+        move(MovementType.OUT, a, 50000)
+        move(MovementType.IN, a, 60000)
+        assertEquals(at, theGoal().reachedAt)
+        assertNull(repo.reachedGoals.tryReceive().getOrNull())
+    }
+
+    @Test fun anIncomingTransferReachesTheGoal() = runBlocking {
+        val conta = repo.createBalance("Conta", "EUR", "circle", 500000, day)
+        val revolut = repo.createBalance("Revolut", "USD", "flower", 0, day)
+        goal(revolut, 5400)
+        move(MovementType.TRANSFER, conta, 5000, to = revolut, toAmount = 5400)
+        assertNotNull(theGoal().reachedAt)
+    }
+
+    @Test fun aReopenedGoalCanBeReachedAgain() = runBlocking {
+        val a = repo.createBalance("Mealheiro", "EUR", "gem", 0, day)
+        goal(a, 1000)
+        move(MovementType.IN, a, 1000)
+        assertNotNull(theGoal().reachedAt)
+        repo.reachedGoals.tryReceive()
+
+        repo.updateGoal(theGoal().copy(target = 2000, reachedAt = null))
+        assertNull(theGoal().reachedAt)
+        move(MovementType.IN, a, 1000)
+        assertEquals(2000L, repo.reachedGoals.tryReceive().getOrNull()?.target)
+    }
+
+    @Test fun newGoalsGoLast() = runBlocking {
+        val a = repo.createBalance("A", "EUR", "circle", 0, day)
+        val b = repo.createBalance("B", "EUR", "circle", 0, day)
+        goal(b, 1000, "Primeiro")
+        goal(a, 1000, "Segundo")
+        val goals = repo.overview.first().goals.map { it.goal }
+        assertEquals(listOf("Primeiro" to 0, "Segundo" to 1), goals.map { it.name to it.position })
+    }
+
+    @Test fun deletedGoalComesBackOnUndo() = runBlocking {
+        val a = repo.createBalance("A", "EUR", "circle", 0, day)
+        goal(a, 1000)
+        val before = theGoal()
+        repo.deleteGoal(before)
+        assertEquals(emptyList<GoalWithValue>(), repo.overview.first().goals)
+        repo.restoreGoal(before)
+        assertEquals(before, theGoal())
+    }
+
+    @Test fun undoGivesWayToANewerGoalOrAMissingBalance() = runBlocking {
+        val a = repo.createBalance("A", "EUR", "circle", 0, day)
+        goal(a, 1000, "Antigo")
+        val old = theGoal()
+        repo.deleteGoal(old)
+        goal(a, 2000, "Novo")
+        repo.restoreGoal(old)
+        assertEquals("Novo", theGoal().name)
+
+        repo.deleteBalance(a, "", "")
+        repo.restoreGoal(old)
+        assertEquals(emptyList<GoalWithValue>(), repo.overview.first().goals)
+    }
+
+    @Test fun aSecondGoalOnTheSameBalanceIsIgnored() = runBlocking {
+        val a = repo.createBalance("A", "EUR", "circle", 0, day)
+        goal(a, 1000, "Primeiro")
+        goal(a, 2000, "Segundo")
+        assertEquals("Primeiro", theGoal().name)
     }
 }

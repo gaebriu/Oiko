@@ -68,7 +68,7 @@
     <string name="name">Name</string>
     <string name="error_name">Enter a name.</string>
     <string name="currency">Currency</string>
-    <string name="currency_locked">The currency stays fixed after the first transaction.</string>
+    <string name="currency_locked">The currency stays fixed after the first transaction or goal.</string>
     <string name="currency_search">Search currencies</string>
     <string name="currency_in_use">In use</string>
     <string name="currency_all">All currencies</string>
@@ -100,6 +100,33 @@
     <string name="note_transfer_to">Transfer to %s (deleted)</string>
     <string name="note_transfer_from">Transfer from %s (deleted)</string>
     <string name="balance_deleted">Balance deleted</string>
+
+    <string name="action_create_goal">Create goal</string>
+    <string name="action_add_money">Add money in</string>
+    <string name="new_goal">New goal</string>
+    <string name="edit_goal">Edit goal</string>
+    <string name="reopen_goal">Reopen goal</string>
+    <string name="goal_deleted">Goal deleted</string>
+    <string name="goals_empty_body_no_balances">A goal follows one balance until it reaches the target. Create a balance first.</string>
+    <string name="goals_all_taken">Every active balance already has a goal.</string>
+    <string name="goals_reached_group">Reached</string>
+    <string name="goal_of">of %s</string>
+    <string name="goal_spoken">%1$s, %2$s of %3$s, %4$s</string>
+    <string name="goal_missing">%s to go</string>
+    <string name="goal_missing_monthly">%1$s to go · %2$s a month until %3$s</string>
+    <string name="goal_missing_by">%1$s to go by %2$s</string>
+    <string name="goal_deadline_passed">The deadline was %s.</string>
+    <string name="goal_reached">You reached %s.</string>
+    <string name="goal_line">Goal %1$s · %2$s</string>
+    <string name="goal_line_reached">Goal %s · reached</string>
+    <string name="target">Target</string>
+    <string name="error_target">The balance already holds %s. Pick a higher target.</string>
+    <string name="balance">Balance</string>
+    <string name="goal_balance_hint">The goal follows this balance. You can\'t switch balances later.</string>
+    <string name="deadline">Deadline</string>
+    <string name="deadline_none">No deadline</string>
+    <string name="deadline_clear">Remove deadline</string>
+    <string name="deadline_title">Deadline date</string>
 
     <string name="shape_circle">Circle</string>
     <string name="shape_square">Square</string>

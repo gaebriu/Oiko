@@ -274,14 +274,17 @@ Detalhe: `CircularWavyProgressIndicator` a 240 dp com a percentagem dentro, o va
 
 - Com prazo: "Faltam 340 € · 85 € por mês até março".
 - Sem prazo: "Faltam 340 €".
+- No último mês: "Faltam 340 € até 10 de janeiro", porque "por mês" já não diz nada.
 - Prazo passado: "O prazo acabou a 31 de março."
 - Cumprido: "Chegaste aos 1200 €." e a data em que chegaste.
 
-Quanto por mês: meses que faltam = dias até ao prazo a dividir por 30,4375, arredondado para cima (mínimo 1). O valor por mês arredonda para cima na unidade mínima da moeda.
+Quanto por mês: meses que faltam = dias até ao prazo a dividir por 30,4375, arredondado para cima (mínimo 1). O valor por mês arredonda para cima na unidade mínima da moeda. O mês leva o ano quando faltam 11 meses ou mais.
 
-Um objetivo cumprido fica cumprido mesmo que o saldo desça depois (gastaste o dinheiro na viagem, que era a ideia). O menu tem "Reabrir objetivo".
+Um objetivo cumprido fica cumprido mesmo que o saldo desça depois (gastaste o dinheiro na viagem, que era a ideia). O menu tem "Reabrir objetivo". Se o saldo já tiver chegado à meta, reabrir pede uma meta nova, senão o objetivo ficava logo cumprido outra vez.
 
-Criar objetivo: nome, meta, saldo (só aparecem os saldos sem objetivo, e a moeda vem deles) e prazo opcional com o `DatePicker`. Estado vazio: "Ainda não tens objetivos. Um objetivo segue o valor de um saldo até à meta."
+O detalhe tem o botão "Registar entrada", que abre a sheet já com o saldo do objetivo. Só nos objetivos é que os valores redondos aparecem sem cêntimos ("840 €").
+
+Criar objetivo: nome, meta, saldo (só aparecem os saldos sem objetivo, e a moeda vem deles) e prazo opcional com o `DatePicker`. A meta tem de ser maior do que o valor atual do saldo. O saldo não se troca depois, e num objetivo cumprido só se edita o nome. Estado vazio: "Ainda não tens objetivos. Um objetivo segue o valor de um saldo até à meta."
 
 ### Definições
 
@@ -429,7 +432,7 @@ Nomes dos ficheiros: `oiko-2026-12-21.json` e `oiko-movimentos-2026-12-21.csv` (
 | Biometric | 1.4.0 |
 | JUnit | 4.13.2 |
 
-minSdk 33, targetSdk e compileSdk 37. Injeção de dependências feita à mão, com um `AppContainer` na `Application`. A app não pede a permissão `INTERNET`, e confirmo isso no manifesto final.
+minSdk 33, targetSdk e compileSdk 37. Injeção de dependências feita à mão, com um `AppContainer` na `Application`. A app não pede a permissão `INTERNET`, e confirmo isso no manifesto final. A única que declara para si é a `VIBRATE`, por causa do toque de meta atingida (o Android não pergunta nada).
 
 Na 1.5.0, `MaterialExpressiveTheme`, `MotionScheme`, Floating Toolbar, FAB Menu, Split Button, Button Group, Toggle Buttons, indicadores wavy, Short Navigation Bar e as top app bars flexíveis já são estáveis. Partes de `LoadingIndicator` e de `MaterialShapes` ainda pedem `@OptIn(ExperimentalMaterial3ExpressiveApi::class)`.
 
@@ -441,7 +444,7 @@ Revê estas, porque não as perguntei:
 2. Entradas em `primary` e saídas em `onSurface`, sem verde e vermelho.
 3. As `MaterialShapes` também ficam com squircle a 60%, refeitas a partir do código-fonte do Material 3.
 4. Saldo arquivado fica fora dos totais e não recebe movimentos.
-5. A moeda de um saldo fica fixa depois do primeiro movimento.
+5. A moeda de um saldo fica fixa depois do primeiro movimento ou objetivo.
 6. Objetivo cumprido fica cumprido mesmo que o saldo desça, e pode ser reaberto.
 7. Editar e apagar movimentos com toque na linha, sem swipe.
 8. "Guardar e registar outro" no Split Button.
@@ -449,3 +452,5 @@ Revê estas, porque não as perguntei:
 10. CSV com ponto decimal e datas ISO, igual em qualquer idioma.
 11. A cópia de segurança leva os dados mas não as definições (tema, bloqueio).
 12. Duas builds: "Oiko Dev" para testes e a app verdadeira, para os meus dados de teste nunca se misturarem com os teus (ver PLAN.md).
+13. A meta tem de ser maior do que o valor atual do saldo, ao criar e ao reabrir.
+14. Botão "Registar entrada" no detalhe de um objetivo.

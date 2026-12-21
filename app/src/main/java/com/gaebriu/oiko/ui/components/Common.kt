@@ -2,9 +2,13 @@ package com.gaebriu.oiko.ui.components
 
 import android.icu.text.DateFormat
 import android.icu.util.ULocale
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
@@ -42,10 +47,33 @@ fun dayLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String {
         today -> stringResource(R.string.today)
         today.minusDays(1) -> stringResource(R.string.yesterday)
         else -> remember(date, locale) {
-            val skeleton = if (date.year == today.year) "dMMM" else "dMMMy"
-            DateFormat.getInstanceForSkeleton(skeleton, locale).format(Date.from(date.atStartOfDay(ZoneId.systemDefault()).toInstant()))
+            date.format(if (date.year == today.year) "dMMM" else "dMMMy", locale)
         }
     }
+}
+
+private fun LocalDate.format(skeleton: String, locale: ULocale): String =
+    DateFormat.getInstanceForSkeleton(skeleton, locale).format(Date.from(atStartOfDay(ZoneId.systemDefault()).toInstant()))
+
+/** "31 de março", with the year when it is not this one. */
+fun longDate(date: LocalDate, locale: ULocale, today: LocalDate = LocalDate.now()): String =
+    date.format(if (date.year == today.year) "dMMMM" else "dMMMMy", locale)
+
+/** "março", or "março de 2028" when the month alone could be mistaken for a closer one. */
+fun monthLabel(date: LocalDate, locale: ULocale, today: LocalDate = LocalDate.now()): String =
+    date.format(if (date < today.plusMonths(11)) "MMMM" else "MMMMy", locale)
+
+/** The longest name of a balance or a goal. */
+const val NameLimit = 40
+
+/** A menu row with its icon. */
+@Composable
+fun MenuItem(@StringRes label: Int, @DrawableRes icon: Int, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(stringResource(label)) },
+        leadingIcon = { Icon(painterResource(icon), contentDescription = null) },
+        onClick = onClick,
+    )
 }
 
 /** The first letter of a name, kept whole when it is an emoji or another surrogate pair. */

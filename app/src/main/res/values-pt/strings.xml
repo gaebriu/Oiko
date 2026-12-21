@@ -68,7 +68,7 @@
     <string name="name">Nome</string>
     <string name="error_name">Escreve um nome.</string>
     <string name="currency">Moeda</string>
-    <string name="currency_locked">A moeda não muda depois do primeiro movimento.</string>
+    <string name="currency_locked">A moeda não muda depois do primeiro movimento ou objetivo.</string>
     <string name="currency_search">Procurar moeda</string>
     <string name="currency_in_use">Em uso</string>
     <string name="currency_all">Todas as moedas</string>
@@ -104,6 +104,33 @@
     <string name="note_transfer_to">Transferência para %s (apagado)</string>
     <string name="note_transfer_from">Transferência de %s (apagado)</string>
     <string name="balance_deleted">Saldo apagado</string>
+
+    <string name="action_create_goal">Criar objetivo</string>
+    <string name="action_add_money">Registar entrada</string>
+    <string name="new_goal">Novo objetivo</string>
+    <string name="edit_goal">Editar objetivo</string>
+    <string name="reopen_goal">Reabrir objetivo</string>
+    <string name="goal_deleted">Objetivo apagado</string>
+    <string name="goals_empty_body_no_balances">Um objetivo segue o valor de um saldo até à meta. Cria primeiro um saldo.</string>
+    <string name="goals_all_taken">Todos os saldos ativos já têm um objetivo.</string>
+    <string name="goals_reached_group">Cumpridos</string>
+    <string name="goal_of">de %s</string>
+    <string name="goal_spoken">%1$s, %2$s de %3$s, %4$s</string>
+    <string name="goal_missing">Faltam %s</string>
+    <string name="goal_missing_monthly">Faltam %1$s · %2$s por mês até %3$s</string>
+    <string name="goal_missing_by">Faltam %1$s até %2$s</string>
+    <string name="goal_deadline_passed">O prazo acabou a %s.</string>
+    <string name="goal_reached">Chegaste aos %s.</string>
+    <string name="goal_line">Objetivo %1$s · %2$s</string>
+    <string name="goal_line_reached">Objetivo %s · cumprido</string>
+    <string name="target">Meta</string>
+    <string name="error_target">O saldo já tem %s. Escolhe uma meta maior.</string>
+    <string name="balance">Saldo</string>
+    <string name="goal_balance_hint">O objetivo segue o valor deste saldo. Depois de criado, não muda de saldo.</string>
+    <string name="deadline">Prazo</string>
+    <string name="deadline_none">Sem prazo</string>
+    <string name="deadline_clear">Tirar prazo</string>
+    <string name="deadline_title">Data do prazo</string>
 
     <string name="shape_circle">Círculo</string>
     <string name="shape_square">Quadrado</string>
