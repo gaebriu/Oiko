@@ -142,11 +142,16 @@ private val detailTransitions =
         NavDisplay.popTransitionSpec { crossfade } +
         NavDisplay.predictivePopTransitionSpec { crossfade }
 
-private const val CardMillis = 4000L
+/** How long the "goal reached" card stays: 4 s, or more if the system's accessibility settings ask for it. */
+@Composable
+fun rememberCardMillis(): Long {
+    val accessibility = LocalAccessibilityManager.current
+    return remember(accessibility) { accessibility?.calculateRecommendedTimeoutMillis(4000, containsText = true, containsControls = true) ?: 4000 }
+}
 
 /** The "goal reached" card, at the top of whatever screen is open. */
 @Composable
-private fun ReachedCardHost(goal: Goal?, overview: Overview?, onOpen: (Long) -> Unit) {
+fun ReachedCardHost(goal: Goal?, overview: Overview?, onOpen: (Long) -> Unit) {
     // Keeps the goal while the card slides away.
     var shown by remember { mutableStateOf(goal) }
     if (goal != null) shown = goal
@@ -202,7 +207,7 @@ fun OikoApp() {
     var reached by remember { mutableStateOf<Goal?>(null) }
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
-    val accessibility = LocalAccessibilityManager.current
+    val cardMillis = rememberCardMillis()
     val lifecycle = LocalLifecycleOwner.current
     LaunchedEffect(Unit) {
         // Only while the app is on screen: a goal reached from outside waits in the queue.
@@ -218,7 +223,7 @@ fun OikoApp() {
                 try {
                     reached = goal
                     launch { reachedHaptic(haptic, context) }
-                    delay(accessibility?.calculateRecommendedTimeoutMillis(CardMillis, containsText = true, containsControls = true) ?: CardMillis)
+                    delay(cardMillis)
                 } finally {
                     reached = null
                 }

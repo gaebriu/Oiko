@@ -30,7 +30,7 @@ data class Overview(
 class OikoRepository(private val dao: OikoDao) {
     /**
      * Goals that just got to their target, each one once. A queue, so a goal reached while no screen
-     * is showing (from a widget) waits for the next one.
+     * is showing waits for the next one.
      */
     val reachedGoals = Channel<Goal>(Channel.UNLIMITED)
 

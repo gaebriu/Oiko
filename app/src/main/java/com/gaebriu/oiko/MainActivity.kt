@@ -2,6 +2,7 @@ package com.gaebriu.oiko
 
 import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
@@ -9,6 +10,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -16,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import com.gaebriu.oiko.data.ThemeMode
 import com.gaebriu.oiko.ui.OikoApp
 import com.gaebriu.oiko.ui.theme.OikoTheme
+import com.gaebriu.oiko.widget.publishWidgetPreviews
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -35,21 +38,26 @@ class MainActivity : ComponentActivity() {
         content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean = ready.also { if (it) content.viewTreeObserver.removeOnPreDrawListener(this) }
         })
-        setContent {
-            // Wait for the stored theme so the first frame is never in the wrong mode.
-            val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
-            val theme = settings?.theme ?: return@setContent
-            val dark = when (theme) {
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
-            }
-            DisposableEffect(dark) {
-                val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
-                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
-                onDispose {}
-            }
-            OikoTheme(dark) { OikoApp() }
-        }
+        setOikoContent { OikoApp() }
+        // Only decoration for the system's widget list: a phone that refuses it must not close the app.
+        container.appScope.launch { runCatching { publishWidgetPreviews(applicationContext) }.onFailure { Log.w("Oiko", "Widget previews", it) } }
     }
+}
+
+/** Sets [content] in the app's theme, light or dark as chosen in the settings. */
+fun ComponentActivity.setOikoContent(content: @Composable () -> Unit) = setContent {
+    // Wait for the stored theme so the first frame is never in the wrong mode.
+    val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
+    val theme = settings?.theme ?: return@setContent
+    val dark = when (theme) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+    DisposableEffect(dark) {
+        val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        onDispose {}
+    }
+    OikoTheme(dark, content)
 }

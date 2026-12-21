@@ -162,4 +162,15 @@
     <string name="shape_puffy">Cloud</string>
     <string name="shape_ghostish">Ghost</string>
     <string name="shape_softburst">Seal</string>
+
+    <string name="goal">Goal</string>
+    <string name="action_close">Close</string>
+    <string name="action_open_app">Open Oiko</string>
+    <string name="widget_balances_description">The total of your balances. Make it wider to see the list.</string>
+    <string name="widget_goal_description">How much is left for a goal you choose.</string>
+    <string name="widget_choose_goal">Choose a goal</string>
+    <string name="widget_goal_empty">Create one in the app first.</string>
+    <string name="preview_balance_account">Checking account</string>
+    <string name="preview_balance_savings">Savings jar</string>
+    <string name="preview_goal">Trip</string>
 </resources>
