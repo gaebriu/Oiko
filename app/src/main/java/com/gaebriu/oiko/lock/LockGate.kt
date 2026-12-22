@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -74,7 +75,8 @@ private fun LockScreen(lock: AppLock) {
                 Icon(
                     painterResource(R.drawable.ic_launcher_monochrome),
                     contentDescription = null,
-                    modifier = Modifier.background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.extraLargeIncreased).size(112.dp),
+                    // Launchers crop an icon to the middle 72 of its 108 units. The scale does the same here.
+                    modifier = Modifier.background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.extraLargeIncreased).size(112.dp).scale(108f / 72f),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 Text(stringResource(R.string.lock_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)

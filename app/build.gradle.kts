@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.room)
 }
 
-val oikoVersionName = "0.7.0"
+val oikoVersionName = "0.8.0"
 
 android {
     namespace = "com.gaebriu.oiko"
@@ -18,7 +18,7 @@ android {
         applicationId = "com.gaebriu.oiko"
         minSdk = 33
         targetSdk = 37
-        versionCode = 7
+        versionCode = 8
         versionName = oikoVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
