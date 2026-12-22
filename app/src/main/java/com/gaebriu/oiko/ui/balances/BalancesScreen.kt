@@ -23,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -68,6 +69,7 @@ import com.gaebriu.oiko.money.MoneyFormat
 import com.gaebriu.oiko.ui.BalanceRoute
 import com.gaebriu.oiko.ui.EditBalanceRoute
 import com.gaebriu.oiko.ui.LocalActions
+import com.gaebriu.oiko.ui.SettingsRoute
 import com.gaebriu.oiko.ui.components.AnimatedAmount
 import com.gaebriu.oiko.ui.components.actionsHidden
 import com.gaebriu.oiko.ui.components.amountBelow
@@ -95,7 +97,7 @@ fun BalancesScreen(overview: Overview?) {
         contentWindowInsets = tabInsets(),
         topBar = {
             if (overview == null || active.isEmpty()) {
-                MediumFlexibleTopAppBar(title = { Text(stringResource(R.string.nav_balances)) }, scrollBehavior = scrollBehavior)
+                MediumFlexibleTopAppBar(title = { Text(stringResource(R.string.nav_balances)) }, actions = { SettingsButton() }, scrollBehavior = scrollBehavior)
             } else {
                 TotalsBar(overview, scrollBehavior)
             }
@@ -156,9 +158,16 @@ private fun TotalsBar(overview: Overview, scrollBehavior: TopAppBarScrollBehavio
             }
         },
         subtitle = { if (others.isNotEmpty()) FitText(others, style = subtitleStyle, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        actions = { SettingsButton() },
         expandedHeight = expandedHeight,
         scrollBehavior = scrollBehavior,
     )
+}
+
+@Composable
+private fun SettingsButton() {
+    val actions = LocalActions.current
+    IconButton(onClick = { actions.open(SettingsRoute) }) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings)) }
 }
 
 @Composable

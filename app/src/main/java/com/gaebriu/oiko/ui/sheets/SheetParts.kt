@@ -1,7 +1,6 @@
 package com.gaebriu.oiko.ui.sheets
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,8 +27,6 @@ import androidx.compose.material3.SplitButtonShapes
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
@@ -43,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +48,7 @@ import com.gaebriu.oiko.R
 import com.gaebriu.oiko.data.BalanceWithValue
 import com.gaebriu.oiko.data.MovementType
 import com.gaebriu.oiko.ui.components.BalanceAvatar
+import com.gaebriu.oiko.ui.components.ConnectedToggle
 import com.gaebriu.oiko.ui.components.FitText
 import com.gaebriu.oiko.ui.components.dayLabel
 import com.gaebriu.oiko.ui.theme.BalanceShape
@@ -78,33 +75,17 @@ fun rememberFullSheetState(): SheetState =
 
 private val Pill = CornerSize(50)
 
-/** Connected toggle buttons: the chosen type is a pill, the others keep 8 dp inner corners. */
 @Composable
-fun TypeToggle(selected: MovementType, transferEnabled: Boolean, onSelect: (MovementType) -> Unit) {
-    val haptic = LocalHapticFeedback.current
-    val options = listOf(
+fun TypeToggle(selected: MovementType, transferEnabled: Boolean, onSelect: (MovementType) -> Unit) = ConnectedToggle(
+    options = listOf(
         MovementType.IN to R.string.type_in,
         MovementType.OUT to R.string.type_out,
         MovementType.TRANSFER to R.string.type_transfer,
-    )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        options.forEachIndexed { index, (type, label) ->
-            val checked = type == selected
-            val inner by animateDpAsState(if (checked) 24.dp else 8.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "toggle")
-            val start = if (index == 0) 24.dp else inner
-            val end = if (index == options.lastIndex) 24.dp else inner
-            val shape = SmoothCornerShape(CornerSize(start), CornerSize(end), CornerSize(end), CornerSize(start))
-            ToggleButton(
-                checked = checked,
-                onCheckedChange = { if (it) { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); onSelect(type) } },
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                enabled = type != MovementType.TRANSFER || transferEnabled,
-                shapes = ToggleButtonShapes(shape, shape, shape),
-                contentPadding = PaddingValues(horizontal = 8.dp),
-            ) { FitText(stringResource(label)) }
-        }
-    }
-}
+    ),
+    selected = selected,
+    enabled = { it != MovementType.TRANSFER || transferEnabled },
+    onSelect = onSelect,
+)
 
 /** A chip that opens the list of balances: "(M) Mealheiro ▾", or "From Mealheiro ▾" with [prefix]. */
 @Composable

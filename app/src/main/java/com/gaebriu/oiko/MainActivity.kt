@@ -12,10 +12,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import com.gaebriu.oiko.data.ThemeMode
+import com.gaebriu.oiko.data.Settings
+import com.gaebriu.oiko.lock.LockGate
 import com.gaebriu.oiko.ui.OikoApp
 import com.gaebriu.oiko.ui.theme.OikoTheme
 import com.gaebriu.oiko.widget.publishWidgetPreviews
@@ -26,9 +27,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val container = container
-        // Keep the system splash until the theme and the first overview are read, so the first frame
+        val lock = container.lock
+        if (savedInstanceState == null) lock.opened()
+        // Keep the system splash until the settings and the first overview are read, so the first frame
         // already shows the balances instead of an empty screen that fills a moment later.
         var ready = false
+        // Whether the last composition was the lock screen. Coming back after a while, the window would first
+        // draw what it had before; nothing is drawn until the two agree.
+        var composedShut = false
+        var enabled = false
         lifecycleScope.launch {
             container.settings.settings.first()
             container.repository.overview.first()
@@ -36,28 +43,40 @@ class MainActivity : ComponentActivity() {
         }
         val content = findViewById<View>(android.R.id.content)
         content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
-            override fun onPreDraw(): Boolean = ready.also { if (it) content.viewTreeObserver.removeOnPreDrawListener(this) }
+            override fun onPreDraw(): Boolean = ready && composedShut == lock.shut(enabled)
         })
-        setOikoContent { OikoApp() }
+        lifecycleScope.launch {
+            // The card in the recent apps shows the balances, so it is blank while the lock is on.
+            container.settings.settings.collect { enabled = it.lockEnabled; setRecentsScreenshotEnabled(!enabled) }
+        }
+        setOikoContent { settings ->
+            val shut = lock.shut(settings.lockEnabled)
+            SideEffect { composedShut = shut; enabled = settings.lockEnabled }
+            LockGate(lock, shut) { OikoApp() }
+        }
         // Only decoration for the system's widget list: a phone that refuses it must not close the app.
         container.appScope.launch { runCatching { publishWidgetPreviews(applicationContext) }.onFailure { Log.w("Oiko", "Widget previews", it) } }
     }
+
+    override fun onStart() {
+        container.lock.returned()
+        super.onStart()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        container.lock.left()
+    }
 }
 
-/** Sets [content] in the app's theme, light or dark as chosen in the settings. */
-fun ComponentActivity.setOikoContent(content: @Composable () -> Unit) = setContent {
-    // Wait for the stored theme so the first frame is never in the wrong mode.
-    val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
-    val theme = settings?.theme ?: return@setContent
-    val dark = when (theme) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
+/** Sets [content] in the app's theme. Android already applies the one chosen in the settings: see SettingsStore.setTheme. */
+fun ComponentActivity.setOikoContent(content: @Composable (Settings) -> Unit) = setContent {
+    val settings = container.settings.settings.collectAsStateWithLifecycle(initialValue = null).value ?: return@setContent
+    val dark = isSystemInDarkTheme()
     DisposableEffect(dark) {
-        val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+        val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
         onDispose {}
     }
-    OikoTheme(dark, content)
+    OikoTheme(dark) { content(settings) }
 }

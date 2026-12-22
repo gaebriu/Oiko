@@ -296,11 +296,15 @@ Criar objetivo: nome, meta, saldo (só aparecem os saldos sem objetivo, e a moed
 - Idioma: "Idioma da app" abre o seletor de idioma por app do Android.
 - Privacidade: interruptor "Bloquear a app", com a descrição "Pede a impressão digital ou o PIN ao abrir e depois de 1 minuto fora da app.". Para ligar, tens de te autenticar uma vez. Se o telemóvel não tiver bloqueio de ecrã, o interruptor fica desligado com "Configura um bloqueio de ecrã no telemóvel para usares isto."
 - Cópia de segurança: "Exportar cópia", "Importar cópia" e "Exportar movimentos (CSV)".
-- Sobre: versão e licenças (Google Sans Flex, OFL; Material Symbols, Apache 2.0).
+- Sobre: versão e licenças (Google Sans Flex, OFL; Material Symbols, Apache 2.0). Um toque numa licença mostra o texto completo.
 
 ### Bloqueio
 
-Enquanto a app está bloqueada, o conteúdo nem chega a ser desenhado. O ecrã mostra o ícone, "A Oiko está bloqueada" e o botão "Desbloquear". O `BiometricPrompt` abre sozinho, com o título "Desbloquear a Oiko", aceita `BIOMETRIC_STRONG` ou a credencial do dispositivo.
+Enquanto a app está bloqueada, o conteúdo nem chega a ser desenhado. O ecrã mostra o ícone, "A Oiko está bloqueada" e o botão "Desbloquear". O `BiometricPrompt` abre sozinho, com o título "Desbloquear a Oiko", aceita `BIOMETRIC_STRONG` ou a credencial do dispositivo. Se cancelares, não volta a abrir sozinho até saíres da app e voltares: fica o botão.
+
+O minuto conta desde que a app sai do ecrã, com um relógio que não muda com a hora do telemóvel. Rodar o ecrã não bloqueia. Ao desbloquear, voltas ao ecrã onde estavas, mas uma sheet que estivesse aberta fecha-se.
+
+O bloqueio impede que alguém com o teu telemóvel na mão abra a app. Não cifra os dados: isso já é feito pelo Android.
 
 ### Importar cópia
 
@@ -436,10 +440,9 @@ Nomes dos ficheiros: `oiko-2026-12-21.json` e `oiko-movimentos-2026-12-21.csv` (
 | Coroutines | 1.11.0 |
 | Glance | 1.2.0 |
 | graphics-shapes | 1.1.0 |
-| Biometric | 1.4.0 |
 | JUnit | 4.13.2 |
 
-minSdk 33, targetSdk e compileSdk 37. Injeção de dependências feita à mão, com um `AppContainer` na `Application`. A app não pede a permissão `INTERNET`, e confirmo isso no manifesto final. A única que declara para si é a `VIBRATE`, por causa do toque de meta atingida. O WorkManager, de que o Glance precisa para desenhar os widgets, junta `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED` e `FOREGROUND_SERVICE`. O Android não pergunta nada sobre nenhuma delas, e sem `INTERNET` a app continua sem acesso à rede.
+minSdk 33, targetSdk e compileSdk 37. Injeção de dependências feita à mão, com um `AppContainer` na `Application`. A app não pede a permissão `INTERNET`, e confirmo isso no manifesto final. Declara para si a `VIBRATE`, por causa do toque de meta atingida, e a `USE_BIOMETRIC`, por causa do bloqueio. O WorkManager, de que o Glance precisa para desenhar os widgets, junta `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED` e `FOREGROUND_SERVICE`. O Android não pergunta nada sobre nenhuma delas, e sem `INTERNET` a app continua sem acesso à rede.
 
 Na 1.5.0, `MaterialExpressiveTheme`, `MotionScheme`, Floating Toolbar, FAB Menu, Split Button, Button Group, Toggle Buttons, indicadores wavy, Short Navigation Bar e as top app bars flexíveis já são estáveis. Partes de `LoadingIndicator` e de `MaterialShapes` ainda pedem `@OptIn(ExperimentalMaterial3ExpressiveApi::class)`.
 
@@ -466,3 +469,6 @@ Revê estas, porque não as perguntei:
 17. O + do widget "Saldos" abre a sheet em Saída. O do widget "Objetivo" abre em Entrada, já no saldo do objetivo.
 18. No widget, um objetivo cumprido mostra o selo e fica sem o +, como no ecrã do objetivo.
 19. Quando um registo pelo widget atinge a meta, o cartão aparece por cima do ecrã principal. Um toque no cartão abre a app e um toque ao lado fecha-o.
+20. O bloqueio usa o `BiometricPrompt` do próprio Android e não a biblioteca do AndroidX: a partir do Android 13 faz o mesmo, com menos uma dependência.
+21. Se tirares o bloqueio de ecrã do telemóvel, a Oiko deixa de pedir desbloqueio. De outra forma não havia maneira de te autenticares e ficavas sem acesso aos teus dados. Quando o voltares a pôr, volta a pedir.
+22. Desligar o bloqueio não pede autenticação, porque para chegares ao interruptor a app já está desbloqueada.

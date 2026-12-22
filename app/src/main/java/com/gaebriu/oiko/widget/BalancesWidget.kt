@@ -55,7 +55,7 @@ class BalancesWidget : GlanceAppWidget() {
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
         val names = listOf(R.string.preview_balance_account to 124050L, R.string.preview_balance_savings to 8620L)
         val items = names.mapIndexed { index, (name, value) ->
-            BalanceWithValue(Balance(index + 1L, context.getString(name), "EUR", "circle", index, createdAt = 0), value)
+            BalanceWithValue(Balance(index + 1L, context.inAppLanguage().getString(name), "EUR", "circle", index, createdAt = 0), value)
         }
         provideContent { BalancesContent(Overview(items, listOf(CurrencyTotal("EUR", items.sumOf { it.value })), emptyList(), emptyList())) }
     }

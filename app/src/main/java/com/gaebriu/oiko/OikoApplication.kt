@@ -1,12 +1,15 @@
 package com.gaebriu.oiko
 
 import android.app.Application
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.res.Configuration
+import android.os.SystemClock
 import androidx.room.Room
 import com.gaebriu.oiko.data.OikoDatabase
 import com.gaebriu.oiko.data.OikoRepository
 import com.gaebriu.oiko.data.SettingsStore
+import com.gaebriu.oiko.lock.AppLock
 import com.gaebriu.oiko.widget.redrawWidgets
 import com.gaebriu.oiko.widget.refreshWidgets
 import kotlinx.coroutines.MainScope
@@ -38,6 +41,7 @@ class AppContainer(context: Context) {
     private val database = Room.databaseBuilder(context, OikoDatabase::class.java, "oiko.db").build()
     val repository = OikoRepository(database.dao())
     val settings = SettingsStore(context)
+    val lock = AppLock(SystemClock::elapsedRealtime) { context.getSystemService(KeyguardManager::class.java).isDeviceSecure }
 
     /** Writes run here, so closing a sheet or leaving a screen never cancels a save halfway. */
     val appScope = MainScope()

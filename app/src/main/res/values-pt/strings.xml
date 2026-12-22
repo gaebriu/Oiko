@@ -177,4 +177,25 @@
     <string name="preview_balance_account">Conta à ordem</string>
     <string name="preview_balance_savings">Mealheiro</string>
     <string name="preview_goal">Viagem</string>
+
+    <string name="settings">Definições</string>
+    <string name="settings_look">Aspeto</string>
+    <string name="theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="settings_language">Idioma</string>
+    <string name="app_language">Idioma da app</string>
+    <string name="language_system">Igual ao do telemóvel</string>
+    <string name="settings_privacy">Privacidade</string>
+    <string name="lock_app">Bloquear a app</string>
+    <string name="lock_app_body">Pede a impressão digital ou o PIN ao abrir e depois de 1 minuto fora da app.</string>
+    <string name="lock_app_unavailable">Configura um bloqueio de ecrã no telemóvel para usares isto.</string>
+    <string name="settings_about">Sobre</string>
+    <string name="version">Versão</string>
+    <string name="license_libraries">Material Symbols, Material 3, AndroidX e Kotlin</string>
+    <string name="lock_title">A Oiko está bloqueada</string>
+    <string name="action_unlock">Desbloquear</string>
+    <string name="lock_prompt">Desbloquear a Oiko</string>
+    <string name="lock_enable_prompt">Bloquear a Oiko</string>
 </resources>

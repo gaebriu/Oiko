@@ -74,8 +74,8 @@ class GoalWidget : GlanceAppWidget() {
     }
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        val balance = Balance(1, context.getString(R.string.preview_balance_savings), "EUR", "circle", 0, createdAt = 0)
-        val goal = Goal(1, context.getString(R.string.preview_goal), target = 120000, balanceId = 1, position = 0, createdAt = 0)
+        val balance = Balance(1, context.inAppLanguage().getString(R.string.preview_balance_savings), "EUR", "circle", 0, createdAt = 0)
+        val goal = Goal(1, context.inAppLanguage().getString(R.string.preview_goal), target = 120000, balanceId = 1, position = 0, createdAt = 0)
         provideContent { GoalContent(GoalWithValue(goal, BalanceWithValue(balance, 86000))) }
     }
 

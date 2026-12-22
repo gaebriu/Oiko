@@ -1,6 +1,8 @@
 package com.gaebriu.oiko.widget
 
+import android.app.LocaleManager
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.icu.util.ULocale
@@ -74,6 +76,16 @@ suspend fun publishWidgetPreviews(context: Context) {
     }
 }
 
+/**
+ * This context in the language chosen for the app. When Android starts the app only for a widget, with no screen,
+ * it gives it the phone's language instead.
+ */
+fun Context.inAppLanguage(): Context {
+    val chosen = getSystemService(LocaleManager::class.java).applicationLocales
+    if (chosen.isEmpty) return this
+    return createConfigurationContext(Configuration(resources.configuration).apply { setLocales(chosen) })
+}
+
 /** What a widget needs to know about the phone to write and size its texts. */
 data class WidgetEnv(val locale: ULocale, val fontScale: Float, private val density: Float) {
     /** Width of [text] in dp, with some room for system fonts wider than the default. */
@@ -89,13 +101,13 @@ data class WidgetEnv(val locale: ULocale, val fontScale: Float, private val dens
 @Composable
 fun widgetEnv(): WidgetEnv {
     redraws
-    val resources = LocalContext.current.resources
+    val resources = LocalContext.current.inAppLanguage().resources
     val configuration = resources.configuration
     return WidgetEnv(ULocale.forLocale(configuration.locales[0]), configuration.fontScale, resources.displayMetrics.density)
 }
 
 @Composable
-fun string(@StringRes id: Int, vararg args: Any): String = LocalContext.current.getString(id, *args)
+fun string(@StringRes id: Int, vararg args: Any): String = LocalContext.current.inAppLanguage().getString(id, *args)
 
 /** The squircle in the widget's background color. [onClick] is what a tap anywhere but the + does. A new [env] starts over. */
 @Composable
