@@ -71,6 +71,9 @@ import com.gaebriu.oiko.ui.goals.GoalReachedCard
 import com.gaebriu.oiko.ui.goals.GoalScreen
 import com.gaebriu.oiko.ui.goals.GoalsScreen
 import com.gaebriu.oiko.ui.goals.reachedHaptic
+import com.gaebriu.oiko.ui.settings.License
+import com.gaebriu.oiko.ui.settings.LicenseScreen
+import com.gaebriu.oiko.ui.settings.SettingsScreen
 import com.gaebriu.oiko.ui.sheets.AdjustSheet
 import com.gaebriu.oiko.ui.sheets.EditAdjustSheet
 import com.gaebriu.oiko.ui.sheets.MovementSheet
@@ -89,6 +92,8 @@ import kotlinx.serialization.Serializable
 /** Creates a balance when [id] is null. */
 @Serializable data class EditBalanceRoute(val id: Long? = null) : NavKey
 @Serializable data class GoalRoute(val id: Long) : NavKey
+@Serializable data object SettingsRoute : NavKey
+@Serializable data class LicenseRoute(val license: License) : NavKey
 /** Creates a goal when [id] is null; [reopen] opens a reached one again. */
 @Serializable data class EditGoalRoute(val id: Long? = null, val reopen: Boolean = false) : NavKey
 
@@ -249,6 +254,8 @@ fun OikoApp() {
                             entry<EditBalanceRoute>(metadata = detailTransitions) { EditBalanceScreen(it.id, overview) }
                             entry<GoalRoute>(metadata = detailTransitions) { GoalScreen(it.id, overview, covered = sheet != null) }
                             entry<EditGoalRoute>(metadata = detailTransitions) { EditGoalScreen(it.id, it.reopen, overview) }
+                            entry<SettingsRoute>(metadata = detailTransitions) { SettingsScreen() }
+                            entry<LicenseRoute>(metadata = detailTransitions) { LicenseScreen(it.license) }
                         },
                     )
                 }

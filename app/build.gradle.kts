@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.room)
 }
 
-val oikoVersionName = "0.5.0"
+val oikoVersionName = "0.6.0"
 
 android {
     namespace = "com.gaebriu.oiko"
@@ -18,7 +18,7 @@ android {
         applicationId = "com.gaebriu.oiko"
         minSdk = 33
         targetSdk = 37
-        versionCode = 5
+        versionCode = 6
         versionName = oikoVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -61,6 +61,9 @@ android {
     }
     androidResources {
         generateLocaleConfig = true
+    }
+    bundle {
+        language { enableSplit = false } // the app's language can differ from the phone's, so it needs them all
     }
 }
 

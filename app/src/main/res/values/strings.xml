@@ -173,4 +173,26 @@
     <string name="preview_balance_account">Checking account</string>
     <string name="preview_balance_savings">Savings jar</string>
     <string name="preview_goal">Trip</string>
+
+    <string name="settings">Settings</string>
+    <string name="settings_look">Appearance</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_language">Language</string>
+    <string name="app_language">App language</string>
+    <string name="language_system">Same as the phone</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="lock_app">Lock the app</string>
+    <string name="lock_app_body">Asks for your fingerprint or PIN when you open the app and after 1 minute away from it.</string>
+    <string name="lock_app_unavailable">Set up a screen lock on your phone to use this.</string>
+    <string name="settings_about">About</string>
+    <string name="font_name" translatable="false">Google Sans Flex</string>
+    <string name="version">Version</string>
+    <string name="license_libraries">Material Symbols, Material 3, AndroidX and Kotlin</string>
+    <string name="lock_title">Oiko is locked</string>
+    <string name="action_unlock">Unlock</string>
+    <string name="lock_prompt">Unlock Oiko</string>
+    <string name="lock_enable_prompt">Lock Oiko</string>
 </resources>
