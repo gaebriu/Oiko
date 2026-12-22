@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -208,6 +209,9 @@ fun OikoApp() {
             snackbar = snackbar,
         )
     }
+
+    val resources = LocalResources.current
+    LaunchedEffect(resources) { for (notice in container.notices) snackbar.showSnackbar(resources.getString(notice)) }
 
     var reached by remember { mutableStateOf<Goal?>(null) }
     val haptic = LocalHapticFeedback.current

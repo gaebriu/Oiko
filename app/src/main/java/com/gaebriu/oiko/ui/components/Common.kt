@@ -68,7 +68,7 @@ fun dayHeader(date: LocalDate, today: LocalDate = LocalDate.now()): String {
     }
 }
 
-private fun LocalDate.format(skeleton: String, locale: ULocale): String =
+fun LocalDate.format(skeleton: String, locale: ULocale): String =
     DateFormat.getInstanceForSkeleton(skeleton, locale).format(Date.from(atStartOfDay(ZoneId.systemDefault()).toInstant()))
 
 /** "31 de março", with the year when it is not this one. */

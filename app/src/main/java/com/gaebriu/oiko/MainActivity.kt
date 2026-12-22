@@ -1,5 +1,6 @@
 package com.gaebriu.oiko
 
+import android.content.res.Resources
 import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
@@ -13,9 +14,12 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.gaebriu.oiko.data.Settings
+import com.gaebriu.oiko.data.ThemeMode
 import com.gaebriu.oiko.lock.LockGate
 import com.gaebriu.oiko.ui.OikoApp
 import com.gaebriu.oiko.ui.theme.OikoTheme
@@ -46,8 +50,19 @@ class MainActivity : ComponentActivity() {
             override fun onPreDraw(): Boolean = ready && composedShut == lock.shut(enabled)
         })
         lifecycleScope.launch {
-            // The card in the recent apps shows the balances, so it is blank while the lock is on.
-            container.settings.settings.collect { enabled = it.lockEnabled; setRecentsScreenshotEnabled(!enabled) }
+            container.settings.settings.collect {
+                enabled = it.lockEnabled
+                // The card in the recent apps shows the balances, so it is blank while the lock is on.
+                setRecentsScreenshotEnabled(!enabled)
+                // Android draws the next start before the app can say its theme.
+                splashScreen.setSplashScreenTheme(
+                    when (it.theme) {
+                        ThemeMode.SYSTEM -> Resources.ID_NULL
+                        ThemeMode.LIGHT -> R.style.Theme_Oiko_Light
+                        ThemeMode.DARK -> R.style.Theme_Oiko_Dark
+                    },
+                )
+            }
         }
         setOikoContent { settings ->
             val shut = lock.shut(settings.lockEnabled)
@@ -69,12 +84,18 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Sets [content] in the app's theme. Android already applies the one chosen in the settings: see SettingsStore.setTheme. */
+/** Sets [content] in the app's theme, light or dark as chosen in the settings. */
 fun ComponentActivity.setOikoContent(content: @Composable (Settings) -> Unit) = setContent {
     val settings = container.settings.settings.collectAsStateWithLifecycle(initialValue = null).value ?: return@setContent
-    val dark = isSystemInDarkTheme()
+    val dark = when (settings.theme) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+    // The first style set here is used again when the phone changes mode, so it has to ask for the theme of that moment.
+    val currentDark by rememberUpdatedState(dark)
     DisposableEffect(dark) {
-        val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+        val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { currentDark }
         enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
         onDispose {}
     }
