@@ -1,23 +1,33 @@
 package com.gaebriu.oiko
 
+import android.database.sqlite.SQLiteConstraintException
+import android.icu.util.Currency
+import android.icu.util.ULocale
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.gaebriu.oiko.data.Backup
+import com.gaebriu.oiko.data.BackupResult
 import com.gaebriu.oiko.data.Goal
 import com.gaebriu.oiko.data.GoalWithValue
 import com.gaebriu.oiko.data.Movement
 import com.gaebriu.oiko.data.MovementType
 import com.gaebriu.oiko.data.OikoDatabase
 import com.gaebriu.oiko.data.OikoRepository
+import com.gaebriu.oiko.money.Money
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import java.util.Date
 
 @RunWith(AndroidJUnit4::class)
 class RepositoryTest {
@@ -200,6 +210,51 @@ class RepositoryTest {
         repo.deleteBalance(a, "", "")
         repo.restoreGoal(old)
         assertEquals(emptyList<GoalWithValue>(), repo.overview.first().goals)
+    }
+
+    @Test fun aBackupReplacesEverythingAndBringsItBackExactly() = runBlocking {
+        val conta = repo.createBalance("Conta à ordem", "EUR", "circle", 124050, day)
+        val ienes = repo.createBalance("Ienes", "JPY", "flower", 0, day)
+        val velho = repo.createBalance("Velho", "EUR", "gem", 100, day)
+        move(MovementType.TRANSFER, conta, 5000, ienes, 8120)
+        repo.addMovement(Movement(type = MovementType.OUT, balanceId = conta, amount = 300, date = day.minusYears(1), note = "Café \"longo\"\n☕", createdAt = 0))
+        repo.updateBalance(repo.overview.first().find(velho)!!.balance.copy(archived = true))
+        goal(conta, 100000, "Cumprido")
+        goal(ienes, 900000, "Japão")
+        repo.updateGoal(repo.overview.first().goalOf(ienes)!!.goal.copy(deadline = day.plusYears(1)))
+        repo.deleteBalance(repo.createBalance("Apagado", "EUR", "gem", 5, day), "", "") // leaves a hole in the ids
+        val before = repo.overview.first()
+        val file = repo.backup().toJson()
+
+        repo.deleteBalance(conta, "para", "de")
+        repo.updateGoal(repo.overview.first().goalOf(ienes)!!.goal.copy(name = "Outro"))
+        val novo = repo.createBalance("Novo", "USD", "gem", 777, day)
+        goal(novo, 700) // reached, and still waiting to be shown
+        repo.replaceAll((Backup.read(file) as BackupResult.Valid).backup)
+
+        assertEquals(before, repo.overview.first())
+        assertNull(repo.reachedGoals.tryReceive().getOrNull())
+        assertEquals(file.substringAfter("balances"), repo.backup().toJson().substringAfter("balances"))
+        // New rows do not collide with the ones that came in.
+        assertEquals(before.balances.size + 1, repo.run { createBalance("Depois", "EUR", "gem", 1, day); overview.first().balances.size })
+    }
+
+    @Test fun aReplacementThatFailsChangesNothing() = runBlocking {
+        val a = repo.createBalance("A", "EUR", "circle", 1000, day)
+        goal(a, 5000)
+        val before = repo.overview.first()
+        val bad = repo.backup().let { it.copy(goals = it.goals + it.goals.map { goal -> goal.copy(id = 99) }) } // two goals on one balance
+        assertThrows(SQLiteConstraintException::class.java) { runBlocking { repo.replaceAll(bad) } }
+        assertEquals(before, repo.overview.first())
+    }
+
+    /** Android's own currency list is not the one the unit tests run with. */
+    @Test fun androidRefusesUnknownCurrenciesToo() {
+        for (code in listOf("XYZ", "eur", "EURO", "", "123")) assertFalse(code, Money.isValidCurrency(code))
+        // Every currency someone can choose for a balance must be accepted back.
+        val inUse = ULocale.getISOCountries().flatMap { Currency.getAvailableCurrencyCodes(ULocale("", it), Date())?.asList().orEmpty() }.toSet()
+        assertTrue(inUse.size > 100)
+        assertEquals(emptyList<String>(), inUse.filterNot(Money::isValidCurrency))
     }
 
     @Test fun aSecondGoalOnTheSameBalanceIsIgnored() = runBlocking {

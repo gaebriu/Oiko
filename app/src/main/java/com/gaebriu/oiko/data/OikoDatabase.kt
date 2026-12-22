@@ -46,6 +46,22 @@ abstract class OikoDao {
     @Query("UPDATE balance SET position = :position WHERE id = :id") abstract suspend fun setPosition(id: Long, position: Int)
     @Query("DELETE FROM balance WHERE id = :id") abstract suspend fun deleteBalanceRow(id: Long)
 
+    @Query("SELECT * FROM balance") abstract suspend fun allBalances(): List<Balance>
+    @Query("SELECT * FROM goal") abstract suspend fun allGoals(): List<Goal>
+    @Query("DELETE FROM balance") abstract suspend fun deleteAllBalances()
+    @Insert abstract suspend fun insert(balances: List<Balance>, movements: List<Movement>, goals: List<Goal>)
+
+    /** The three tables at the same instant. */
+    @Transaction
+    open suspend fun backup(now: Long) = Backup(exportedAt = now, balances = allBalances(), movements = allMovements(), goals = allGoals())
+
+    /** Deleting the balances takes the movements and the goals with them. If anything fails, everything stays as it was. */
+    @Transaction
+    open suspend fun replaceAll(backup: Backup) {
+        deleteAllBalances()
+        insert(backup.balances, backup.movements, backup.goals)
+    }
+
     /** A new balance goes last; a starting amount other than zero is its first adjustment. */
     @Transaction
     open suspend fun createBalance(balance: Balance, initial: Movement?): Long {

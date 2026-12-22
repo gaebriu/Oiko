@@ -95,6 +95,14 @@ class OikoRepository(private val dao: OikoDao) {
         checkGoals()
     }
 
+    suspend fun backup(): Backup = dao.backup(System.currentTimeMillis())
+
+    /** Swaps everything in the app for what is in [backup]. */
+    suspend fun replaceAll(backup: Backup) {
+        dao.replaceAll(backup)
+        while (reachedGoals.tryReceive().isSuccess) { /* those goals are gone */ }
+    }
+
     suspend fun deleteGoal(goal: Goal) = dao.delete(goal)
 
     suspend fun restoreGoal(goal: Goal) {

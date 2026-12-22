@@ -195,4 +195,45 @@
     <string name="action_unlock">Unlock</string>
     <string name="lock_prompt">Unlock Oiko</string>
     <string name="lock_enable_prompt">Lock Oiko</string>
+
+    <string name="settings_backup">Backup</string>
+    <string name="export_backup">Export backup</string>
+    <string name="export_backup_body">One file with all your data. Anyone who has it can read it.</string>
+    <string name="import_backup">Import backup</string>
+    <string name="import_backup_body">Replaces the data in the app with a backup.</string>
+    <string name="export_csv">Export transactions (CSV)</string>
+    <string name="export_csv_body">To open in a spreadsheet.</string>
+    <string name="csv_file_name">oiko-transactions-%s.csv</string>
+    <string name="file_saved">File saved</string>
+    <string name="no_file_picker">The file picker on your phone is disabled.</string>
+    <string name="file_not_saved">Could not save the file.</string>
+    <string name="import_title">Replace your data?</string>
+    <string name="import_body">This backup is from %1$s and has %2$s, %3$s and %4$s.</string>
+    <plurals name="count_balances">
+        <item quantity="one">%d balance</item>
+        <item quantity="other">%d balances</item>
+    </plurals>
+    <plurals name="count_movements">
+        <item quantity="one">%d transaction</item>
+        <item quantity="other">%d transactions</item>
+    </plurals>
+    <plurals name="count_goals">
+        <item quantity="one">%d goal</item>
+        <item quantity="other">%d goals</item>
+    </plurals>
+    <string name="import_warning">Everything in the app now will be deleted.</string>
+    <string name="action_replace">Replace</string>
+    <string name="import_done">Data replaced</string>
+    <string name="import_failed">Could not import. The data in the app is as it was.</string>
+    <string name="import_refused">Could not import</string>
+    <string name="import_unreadable">Your phone could not open this file.</string>
+    <string name="import_not_oiko">This file is not an Oiko backup.</string>
+    <string name="import_newer">This backup is from a newer version of Oiko. Update the app first.</string>
+    <string name="import_damaged">The backup is damaged.</string>
+    <plurals name="import_missing_balance">
+        <item quantity="one">The backup is damaged: %d transaction points to a balance that does not exist.</item>
+        <item quantity="other">The backup is damaged: %d transactions point to a balance that does not exist.</item>
+    </plurals>
+    <string name="import_unknown_currency">The backup has an unknown currency: %s.</string>
+    <string name="action_choose_other_file">Choose another file</string>
 </resources>

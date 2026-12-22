@@ -325,6 +325,10 @@ Erros possíveis, cada um com o botão "Escolher outro ficheiro":
 - "Esta cópia é de uma versão mais recente da Oiko. Atualiza a app primeiro."
 - "A cópia está danificada: 3 movimentos apontam para um saldo que não existe."
 - "A cópia tem uma moeda desconhecida: XYZ."
+- "A cópia está danificada.", para tudo o resto que a app nunca escreveria: um ficheiro cortado, ids repetidos, valores impossíveis, dois objetivos no mesmo saldo.
+- "O telemóvel não conseguiu abrir este ficheiro."
+
+A sheet volta a aparecer depois de rodar o ecrã ou de desbloquear a app. No fim, um snackbar diz "Dados substituídos". Se a escrita falhar, os dados ficam como estavam. Um "Anular" que ainda estivesse no ecrã desaparece, para não misturar dados antigos com os novos.
 
 ### Widgets
 
@@ -420,7 +424,7 @@ Definições no DataStore: tema, bloqueio ligado.
 
 Ao importar, valido: `app`, versão de esquema igual ou inferior à da app, ids únicos, referências que existem, moedas ISO 4217 válidas, valores dentro dos limites e no máximo um objetivo por saldo. A substituição corre numa só transação Room: ou entra tudo, ou nada.
 
-O CSV dos movimentos segue a RFC 4180, em UTF-8, com as colunas `date,type,balance,currency,amount,to_balance,to_currency,to_amount,note`. As datas vão em ISO e os valores em decimal com ponto, para abrir em qualquer folha de cálculo sem depender do idioma.
+O CSV dos movimentos segue a RFC 4180, em UTF-8, com as colunas `date,type,balance,currency,amount,to_balance,to_currency,to_amount,note`. A ordem é a das datas, da mais antiga para a mais recente, e o tipo é o do JSON (`IN`, `OUT`, `TRANSFER`, `ADJUST`). As datas vão em ISO e os valores em decimal com ponto, para abrir em qualquer folha de cálculo sem depender do idioma.
 
 Nomes dos ficheiros: `oiko-2026-12-21.json` e `oiko-movimentos-2026-12-21.csv` (em inglês, `oiko-transactions-...`).
 
@@ -472,3 +476,7 @@ Revê estas, porque não as perguntei:
 20. O bloqueio usa o `BiometricPrompt` do próprio Android e não a biblioteca do AndroidX: a partir do Android 13 faz o mesmo, com menos uma dependência.
 21. Se tirares o bloqueio de ecrã do telemóvel, a Oiko deixa de pedir desbloqueio. De outra forma não havia maneira de te autenticares e ficavas sem acesso aos teus dados. Quando o voltares a pôr, volta a pedir.
 22. Desligar o bloqueio não pede autenticação, porque para chegares ao interruptor a app já está desbloqueada.
+23. A cópia não é cifrada: quem tiver o ficheiro consegue lê-lo, e a linha "Exportar cópia" diz isso. Uma palavra-passe esquecida deixava a cópia inútil.
+24. O seletor de ficheiros mostra todos os ficheiros e não só os JSON, porque há sítios que guardam um `.json` sem dizer o que é. Se escolheres outra coisa, a app diz que não é uma cópia.
+25. O widget "Objetivo" segue o número interno do objetivo. Depois de importares uma cópia de outro telemóvel, pode passar a mostrar outro objetivo, ou nenhum. Para escolheres outro, mantém o dedo no widget e toca no botão de configurar.
+26. O tema é aplicado pela app e não pelo Android. Na 0.6.0 era o Android, e isso fazia-o esquecer o idioma escolhido para a app sempre que o telemóvel reiniciava.

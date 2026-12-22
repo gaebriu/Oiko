@@ -198,4 +198,49 @@
     <string name="action_unlock">Desbloquear</string>
     <string name="lock_prompt">Desbloquear a Oiko</string>
     <string name="lock_enable_prompt">Bloquear a Oiko</string>
+
+    <string name="settings_backup">Cópia de segurança</string>
+    <string name="export_backup">Exportar cópia</string>
+    <string name="export_backup_body">Um ficheiro com todos os dados. Quem o tiver consegue lê-lo.</string>
+    <string name="import_backup">Importar cópia</string>
+    <string name="import_backup_body">Substitui os dados da app pelos de uma cópia.</string>
+    <string name="export_csv">Exportar movimentos (CSV)</string>
+    <string name="export_csv_body">Para abrir numa folha de cálculo.</string>
+    <string name="csv_file_name">oiko-movimentos-%s.csv</string>
+    <string name="file_saved">Ficheiro guardado</string>
+    <string name="no_file_picker">O seletor de ficheiros do telemóvel está desativado.</string>
+    <string name="file_not_saved">Não foi possível guardar o ficheiro.</string>
+    <string name="import_title">Substituir os dados?</string>
+    <string name="import_body">Esta cópia é de %1$s e tem %2$s, %3$s e %4$s.</string>
+    <plurals name="count_balances">
+        <item quantity="one">%d saldo</item>
+        <item quantity="many">%d saldos</item>
+        <item quantity="other">%d saldos</item>
+    </plurals>
+    <plurals name="count_movements">
+        <item quantity="one">%d movimento</item>
+        <item quantity="many">%d movimentos</item>
+        <item quantity="other">%d movimentos</item>
+    </plurals>
+    <plurals name="count_goals">
+        <item quantity="one">%d objetivo</item>
+        <item quantity="many">%d objetivos</item>
+        <item quantity="other">%d objetivos</item>
+    </plurals>
+    <string name="import_warning">Tudo o que está agora na app vai ser apagado.</string>
+    <string name="action_replace">Substituir</string>
+    <string name="import_done">Dados substituídos</string>
+    <string name="import_failed">Não foi possível importar. Os dados da app ficaram como estavam.</string>
+    <string name="import_refused">Não foi possível importar</string>
+    <string name="import_unreadable">O telemóvel não conseguiu abrir este ficheiro.</string>
+    <string name="import_not_oiko">Este ficheiro não é uma cópia da Oiko.</string>
+    <string name="import_newer">Esta cópia é de uma versão mais recente da Oiko. Atualiza a app primeiro.</string>
+    <string name="import_damaged">A cópia está danificada.</string>
+    <plurals name="import_missing_balance">
+        <item quantity="one">A cópia está danificada: %d movimento aponta para um saldo que não existe.</item>
+        <item quantity="many">A cópia está danificada: %d movimentos apontam para um saldo que não existe.</item>
+        <item quantity="other">A cópia está danificada: %d movimentos apontam para um saldo que não existe.</item>
+    </plurals>
+    <string name="import_unknown_currency">A cópia tem uma moeda desconhecida: %s.</string>
+    <string name="action_choose_other_file">Escolher outro ficheiro</string>
 </resources>

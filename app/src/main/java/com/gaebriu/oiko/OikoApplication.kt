@@ -13,6 +13,7 @@ import com.gaebriu.oiko.lock.AppLock
 import com.gaebriu.oiko.widget.redrawWidgets
 import com.gaebriu.oiko.widget.refreshWidgets
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -22,6 +23,7 @@ class OikoApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        container.appScope.launch { container.settings.takeThemeBack() }
         // Every change to the data goes through here, whatever screen made it. The first value repairs
         // what the widgets missed while the app was closed, such as a new language.
         container.appScope.launch {
@@ -42,6 +44,9 @@ class AppContainer(context: Context) {
     val repository = OikoRepository(database.dao())
     val settings = SettingsStore(context)
     val lock = AppLock(SystemClock::elapsedRealtime) { context.getSystemService(KeyguardManager::class.java).isDeviceSecure }
+
+    /** Texts for the snackbar, from work that ends when the screen that asked for it can be gone or locked. */
+    val notices = Channel<Int>(Channel.UNLIMITED)
 
     /** Writes run here, so closing a sheet or leaving a screen never cancels a save halfway. */
     val appScope = MainScope()

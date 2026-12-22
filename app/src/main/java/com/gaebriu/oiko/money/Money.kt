@@ -10,8 +10,10 @@ object Money {
     /** Largest whole part the app accepts: 999 999 999 999. */
     const val MAX_INTEGER_DIGITS = 12
 
-    fun isValidCurrency(code: String): Boolean =
-        code.length == 3 && runCatching { Currency.getInstance(code) }.isSuccess
+    // Not Currency.getInstance, because Android's makes up a currency for any three letters.
+    private val currencies by lazy { Currency.getAvailableCurrencies().mapTo(HashSet()) { it.currencyCode } }
+
+    fun isValidCurrency(code: String): Boolean = code in currencies
 
     /** Decimal places of an ISO 4217 code: EUR 2, JPY 0, BHD 3. Codes without a fixed number (XAU) get 0. */
     fun fractionDigits(currencyCode: String): Int =
@@ -39,6 +41,9 @@ object Money {
         val sign = if (minor < 0) "-" else ""
         return sign + abs.dropLast(fractionDigits) + "." + abs.takeLast(fractionDigits)
     }
+
+    /** The largest amount the keypad takes: 999 999 999 999,99 €. */
+    fun largest(currencyCode: String): Long = pow10(MAX_INTEGER_DIGITS + fractionDigits(currencyCode)) - 1
 
     fun pow10(n: Int): Long {
         var r = 1L

@@ -23,6 +23,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -113,6 +114,9 @@ fun SettingsScreen() {
             },
         ) { Switch(checked = locks, onCheckedChange = null, enabled = lock.phoneSecure) }
 
+        Header(R.string.settings_backup)
+        BackupRows()
+
         Header(R.string.settings_about)
         val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
         SettingRow(stringResource(R.string.version), version, Modifier.clip(groupShape(0, 1 + License.entries.size)))
@@ -170,6 +174,7 @@ private fun SubScreen(title: String, route: NavKey, content: @Composable () -> U
                 scrollBehavior = scrollBehavior,
             )
         },
+        snackbarHost = { SnackbarHost(actions.snackbar) },
     ) { padding ->
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) { content() }
     }
@@ -185,7 +190,7 @@ private fun Header(@StringRes text: Int) {
 }
 
 @Composable
-private fun SettingRow(title: String, body: String, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
+fun SettingRow(title: String, body: String, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
     Row(
         modifier
             .fillMaxWidth()
