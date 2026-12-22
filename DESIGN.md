@@ -27,7 +27,7 @@ A ideia visual que manda em tudo é o número grande com algarismos tabulares qu
 | Recentes | Miniatura escondida só com o bloqueio ligado. |
 | Widgets com bloqueio | Mostram valores. O + não pede desbloqueio e a sheet aberta pelo widget mostra os nomes dos saldos, sem valores. |
 | Assinatura | Chave própria da Oiko, guardada fora do repositório. |
-| Ícone | Conceito B, Ómicron. |
+| Ícone | Conceito B, Ómicron. As três camadas são geradas por `design/icon/concepts.mjs`. |
 | Primeira abertura | Entra direto no estado vazio. |
 | Prazo de um objetivo | Mostra quanto falta por mês. |
 | Fonte | Google Sans Flex. |
@@ -480,3 +480,4 @@ Revê estas, porque não as perguntei:
 24. O seletor de ficheiros mostra todos os ficheiros e não só os JSON, porque há sítios que guardam um `.json` sem dizer o que é. Se escolheres outra coisa, a app diz que não é uma cópia.
 25. O widget "Objetivo" segue o número interno do objetivo. Depois de importares uma cópia de outro telemóvel, pode passar a mostrar outro objetivo, ou nenhum. Para escolheres outro, mantém o dedo no widget e toca no botão de configurar.
 26. O tema é aplicado pela app e não pelo Android. Na 0.6.0 era o Android, e isso fazia-o esquecer o idioma escolhido para a app sempre que o telemóvel reiniciava.
+27. O símbolo do ícone ficou a 88% do tamanho do conceito, com as mesmas proporções. No tamanho original enchia o círculo e parecia maior do que os ícones da Google ao lado.
