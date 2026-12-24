@@ -38,16 +38,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gaebriu.oiko.R
 import com.gaebriu.oiko.data.BalanceWithValue
 import com.gaebriu.oiko.data.MovementType
 import com.gaebriu.oiko.ui.components.BalanceAvatar
+import com.gaebriu.oiko.ui.components.CapFont
 import com.gaebriu.oiko.ui.components.ConnectedToggle
 import com.gaebriu.oiko.ui.components.FitText
 import com.gaebriu.oiko.ui.components.dayLabel
@@ -97,12 +102,13 @@ fun BalanceChip(selected: BalanceWithValue, options: List<BalanceWithValue>, onS
             onClick = { open = true },
             label = { Text(if (prefix == null) name else "$prefix $name", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             leadingIcon = { BalanceAvatar(BalanceShape.of(selected.balance.shape), name, 20.dp) },
-            trailingIcon = { Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.size(18.dp)) },
+            trailingIcon = { Icon(painterResource(R.drawable.ic_expand_more), if (prefix == null) stringResource(R.string.balance) else null, Modifier.size(18.dp)) },
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.large) {
             for (option in options) {
                 DropdownMenuItem(
                     text = { Text(option.balance.name) },
+                    modifier = Modifier.semantics { this.selected = option.balance.id == selected.balance.id },
                     leadingIcon = { BalanceAvatar(BalanceShape.of(option.balance.shape), option.balance.name, 24.dp) },
                     onClick = { open = false; onSelect(option.balance.id) },
                 )
@@ -118,7 +124,7 @@ fun DateChip(date: LocalDate, onPick: (LocalDate) -> Unit) {
     AssistChip(
         onClick = { picking = true },
         label = { Text(dayLabel(date)) },
-        leadingIcon = { Icon(painterResource(R.drawable.ic_calendar_today), null, Modifier.size(18.dp)) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_calendar_today), stringResource(R.string.date_title), Modifier.size(18.dp)) },
     )
     if (picking) {
         // A future date would count in the balance before the money exists, so the picker stops at today.
@@ -145,7 +151,10 @@ fun DayPicker(
             override fun isSelectableYear(year: Int) = year in years
         },
     )
+    // Material draws it 360 dp wide whatever the screen has. The largest display size leaves 320.
+    val scale = (LocalWindowInfo.current.containerDpSize.width / 360.dp).coerceAtMost(1f)
     DatePickerDialog(
+        modifier = Modifier.scale(scale),
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(
@@ -159,7 +168,10 @@ fun DayPicker(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     ) {
         // Material's own title speaks formally; the app talks to the user as "tu".
-        DatePicker(state, title = { Text(title, Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)) })
+        // Past 150% the arrow to the next month would be out of the dialog.
+        CapFont(1.5f) {
+            DatePicker(state, title = { Text(title, Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)) })
+        }
     }
 }
 

@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -42,6 +44,7 @@ import com.gaebriu.oiko.ui.components.AnimatedAmount
 import com.gaebriu.oiko.ui.components.Keypad
 import com.gaebriu.oiko.ui.components.appLocale
 import com.gaebriu.oiko.ui.components.longDate
+import com.gaebriu.oiko.ui.components.readAs
 import com.gaebriu.oiko.ui.theme.Numbers
 import com.gaebriu.oiko.ui.theme.SmoothCornerShape
 import kotlin.math.roundToInt
@@ -142,7 +145,7 @@ fun AmountSheet(
                 Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(title, style = MaterialTheme.typography.titleLarge)
+                Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 if (header != null) {
                     Spacer(Modifier.height(12.dp))
                     header()
@@ -163,6 +166,8 @@ fun AmountSheet(
                     Text(
                         if (delta == 0L) stringResource(sameText)
                         else stringResource(R.string.adjust_delta, MoneyFormat.format(delta, currency, locale, signed = true)),
+                        if (delta == 0L) Modifier
+                        else Modifier.readAs(stringResource(R.string.adjust_delta, (if (delta > 0) "+" else "") + MoneyFormat.spoken(delta, currency, locale))),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant,
                         textAlign = TextAlign.Center,

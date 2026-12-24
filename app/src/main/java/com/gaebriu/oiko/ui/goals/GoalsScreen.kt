@@ -36,6 +36,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gaebriu.oiko.R
@@ -51,6 +53,7 @@ import com.gaebriu.oiko.ui.components.AnimatedAmount
 import com.gaebriu.oiko.ui.components.EmptyState
 import com.gaebriu.oiko.ui.components.appLocale
 import com.gaebriu.oiko.ui.components.groupShape
+import com.gaebriu.oiko.ui.components.readAs
 import com.gaebriu.oiko.ui.components.shared
 import com.gaebriu.oiko.ui.tabInsets
 import com.gaebriu.oiko.ui.theme.Numbers
@@ -65,7 +68,7 @@ fun GoalsScreen(overview: Overview?) {
         contentWindowInsets = tabInsets(),
         topBar = {
             MediumFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.nav_goals)) },
+                title = { Text(stringResource(R.string.nav_goals), Modifier.semantics { heading() }) },
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -129,7 +132,7 @@ private fun GoalList(overview: Overview, padding: PaddingValues) {
             item(key = "reached") {
                 Text(
                     stringResource(R.string.goals_reached_group),
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 8.dp).animateItem(),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 8.dp).animateItem().semantics { heading() },
                     style = MaterialTheme.typography.titleSmall,
                 )
             }
@@ -157,7 +160,7 @@ private fun OpenGoalRow(item: GoalWithValue, modifier: Modifier) {
         MoneyFormat.spoken(value, currency, locale, short = true),
         MoneyFormat.spoken(goal.target, currency, locale, short = true),
         percent,
-    ) + ". " + status
+    ) + ". " + goalStatus(goal, value, currency, aloud = true)
     Column(
         modifier
             .fillMaxWidth()
@@ -213,6 +216,7 @@ private fun ReachedGoalRow(item: GoalWithValue, modifier: Modifier) {
             Text(goal.name, modifier = shared("goal-name-${goal.id}", text = true), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 goalStatus(goal, item.item.value, item.item.balance.currency),
+                Modifier.readAs(goalStatus(goal, item.item.value, item.item.balance.currency, aloud = true)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

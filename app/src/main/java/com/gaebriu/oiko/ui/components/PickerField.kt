@@ -18,9 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-/** Looks like a text field but opens something: a sheet, a menu or the date picker. */
+/** Looks like a text field but opens something: a sheet, a menu or the date picker. TalkBack reads [spoken] for the value. */
 @Composable
 fun PickerField(
     label: String,
@@ -31,6 +33,7 @@ fun PickerField(
     support: String? = null,
     isError: Boolean = false,
     @DrawableRes icon: Int? = null,
+    spoken: String = value,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -43,13 +46,14 @@ fun PickerField(
                 .clip(shape)
                 .border(1.dp, outline, shape)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .semantics { if (isError && support != null) error(support) }
                 .heightIn(min = 64.dp)
                 .padding(start = 16.dp, end = if (trailing != null) 8.dp else 16.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
                 Text(label, style = MaterialTheme.typography.bodySmall, color = if (isError) colors.error else colors.onSurfaceVariant)
-                Text(value, style = MaterialTheme.typography.bodyLarge, color = if (enabled) colors.onSurface else colors.onSurfaceVariant)
+                Text(value, Modifier.readAs(spoken), style = MaterialTheme.typography.bodyLarge, color = if (enabled) colors.onSurface else colors.onSurfaceVariant)
             }
             if (icon != null) Icon(painterResource(icon), contentDescription = null, tint = colors.onSurfaceVariant)
             trailing?.invoke()

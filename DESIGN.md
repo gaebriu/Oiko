@@ -386,14 +386,17 @@ Sem pontos de exclamação, sem emojis. Os botões começam por um verbo.
 
 ## Acessibilidade
 
-- Com letra grande (acima de 130%), o valor passa para baixo do nome nas linhas de saldos e de movimentos.
+- Com letra grande, o valor passa para baixo do nome nas linhas de saldos e de movimentos. Conta como grande acima de 130% num ecrã de 360 dp, ou menos se o tamanho do ecrã estiver ampliado.
 - Nas sheets com teclado, o teclado e os botões estão sempre à vista. Se o ecrã for baixo ou a letra grande, a parte de cima desliza.
 - TalkBack: uma linha de saldo lê-se "Mealheiro, 86,20 euros". O valor por extenso vem do `NumberFormatter` do ICU com `UnitWidth.FULL_NAME`. As formas são decorativas (sem descrição) e a linha inteira é um só elemento.
 - A sheet de registo anuncia o valor enquanto o escreves ("Valor, 12,50 euros"), através de uma live region. As teclas têm descrições ("Apagar último algarismo").
 - Os objetivos leem-se "Viagem, 840 de 1200 euros, 70 por cento".
-- Alvos de toque com 48 dp no mínimo. As teclas do teclado têm 64 dp, ou 48 dp numa transferência entre moedas em ecrãs com menos de 840 dp de altura.
-- Contraste AA: só uso pares de papéis do esquema de cor (`on*` sobre o fundo correspondente).
-- Fonte a 200%: os textos usam `sp` e o Android 14 já escala os tamanhos grandes de forma não linear. As linhas das listas crescem em altura, nada é cortado e o número herói usa a regra de estreitar e encolher. O teclado mantém o tamanho das teclas e só o texto cresce.
+- Com o TalkBack ou o Switch Access ligados, o "+" e a barra de ações do saldo não se escondem ao deslizar. O TalkBack passa por eles antes da lista.
+- Arrastar um saldo para mudar a ordem tem alternativa no menu de ações do TalkBack: "Mover para cima" e "Mover para baixo".
+- Os erros são lidos assim que aparecem. Títulos e datas são cabeçalhos, e as escolhas únicas leem-se como botões de opção.
+- Alvos de toque com 48 dp no mínimo. As teclas do teclado têm 64 dp, ou 48 dp em ecrãs com menos de 700 dp de altura (840 dp numa transferência entre moedas).
+- Contraste AA nos dois temas: texto a 4,5:1 e formas, ondas e campos a 3:1. As cores são do sistema, por isso uso só pares que o Material garante. As formas por escolher usam `outline`. O contorno dos chips e o fundo dos avatares ficam abaixo de 3:1, mas o texto que levam dentro passa.
+- Fonte a 200%: os textos usam `sp` e o Android 14 já escala os tamanhos grandes de forma não linear. As linhas das listas crescem em altura, nada é cortado e o número herói usa a regra de estreitar e encolher. O teclado mantém o tamanho das teclas e só o texto cresce. Três sítios têm teto, porque o texto não cabia: a barra de ações do saldo (130%, ou 120% com o ecrã ampliado ao máximo), a barra de navegação (150%) e o calendário (150%, e reduzido para caber abaixo de 360 dp de largura, onde os dias ficam um pouco abaixo dos 48 dp).
 
 ## Dados
 
@@ -486,3 +489,5 @@ Revê estas, porque não as perguntei:
 26. O tema é aplicado pela app e não pelo Android. Na 0.6.0 era o Android, e isso fazia-o esquecer o idioma escolhido para a app sempre que o telemóvel reiniciava.
 27. O símbolo do ícone ficou a 88% do tamanho do conceito, com as mesmas proporções. No tamanho original enchia o círculo e parecia maior do que os ícones da Google ao lado.
 28. O crossfade ficou só entre uma lista e o seu detalhe, onde há elementos que voam de um ecrã para o outro. Nas Definições, nas licenças e nos ecrãs de editar só misturava dois textos, e saiu.
+29. As etiquetas da barra de navegação, da barra de ações do saldo e do calendário não chegam aos 200%. A 200% as palavras tocavam-se ou saíam do ecrã.
+30. No seletor de forma, as formas por escolher passaram de `secondaryContainer` para `outline`. Antes mal se distinguiam do fundo.

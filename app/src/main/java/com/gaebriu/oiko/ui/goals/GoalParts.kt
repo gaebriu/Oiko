@@ -55,6 +55,7 @@ import com.gaebriu.oiko.money.MoneyFormat
 import com.gaebriu.oiko.ui.components.appLocale
 import com.gaebriu.oiko.ui.components.longDate
 import com.gaebriu.oiko.ui.components.monthLabel
+import com.gaebriu.oiko.ui.components.readAs
 import com.gaebriu.oiko.ui.components.scaledFrom
 import com.gaebriu.oiko.ui.theme.BalanceShape
 import com.gaebriu.oiko.ui.theme.LocalReduceMotion
@@ -156,14 +157,14 @@ fun GoalSeal(size: Dp, modifier: Modifier = Modifier, progress: () -> Float = { 
     }
 }
 
-/** "Faltam 340 € · 85 € por mês até março", or whichever line fits the goal's state. */
+/** "Faltam 340 € · 85 € por mês até março", or whichever line fits the goal's state. [aloud] writes the amounts out, for TalkBack. */
 @Composable
-fun goalStatus(goal: Goal, value: Long, currency: String): String {
+fun goalStatus(goal: Goal, value: Long, currency: String, aloud: Boolean = false): String {
     val locale = appLocale()
     val today = LocalDate.now()
     val missing = (goal.target - value).coerceAtLeast(0)
     val deadline = goal.deadline
-    fun money(minor: Long) = MoneyFormat.format(minor, currency, locale, short = true)
+    fun money(minor: Long) = if (aloud) MoneyFormat.spoken(minor, currency, locale, short = true) else MoneyFormat.format(minor, currency, locale, short = true)
     if (goal.reachedAt != null) return stringResource(R.string.goal_reached, money(goal.target))
     if (deadline == null) return stringResource(R.string.goal_missing, money(missing))
     if (deadline < today) return stringResource(R.string.goal_deadline_passed, longDate(deadline, locale))
@@ -197,8 +198,8 @@ fun GoalReachedCard(goal: Goal, currency: String, onClick: () -> Unit, modifier:
         ) {
             GoalSeal(56.dp, progress = { seal.value })
             Column(Modifier.weight(1f)) {
-                Text(goal.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(goalStatus(goal, goal.target, currency), style = MaterialTheme.typography.titleMediumEmphasized)
+                Text(goal.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(goalStatus(goal, goal.target, currency), Modifier.readAs(goalStatus(goal, goal.target, currency, aloud = true)), style = MaterialTheme.typography.titleMediumEmphasized)
             }
         }
     }

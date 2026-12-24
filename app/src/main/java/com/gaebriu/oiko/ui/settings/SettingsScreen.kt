@@ -56,9 +56,9 @@ import com.gaebriu.oiko.ui.components.groupShape
 import kotlinx.coroutines.launch
 
 /** The licenses the app must carry: whose they are and the file with the text. */
-enum class License(@StringRes val title: Int, val label: String, val file: String) {
-    Font(R.string.font_name, "SIL Open Font License 1.1", "GoogleSansFlex-OFL.txt"),
-    Libraries(R.string.license_libraries, "Apache License 2.0", "Apache-2.0.txt"),
+enum class License(@StringRes val title: Int, @StringRes val label: Int, val file: String) {
+    Font(R.string.font_name, R.string.license_ofl, "GoogleSansFlex-OFL.txt"),
+    Libraries(R.string.license_libraries, R.string.license_apache, "Apache-2.0.txt"),
 }
 
 @Composable
@@ -123,7 +123,7 @@ fun SettingsScreen() {
         License.entries.forEachIndexed { index, license ->
             SettingRow(
                 title = stringResource(license.title),
-                body = license.label,
+                body = stringResource(license.label),
                 modifier = Modifier
                     .padding(top = 2.dp)
                     .clip(groupShape(index + 1, 1 + License.entries.size))
@@ -141,7 +141,7 @@ fun LicenseScreen(license: License) {
         context.assets.open("licenses/${license.file}").bufferedReader().use { it.readText() }
             .split(Regex("\\R\\s*\\R|-{20,}")).map { it.trim().replace(Regex("\\s*\\R\\s*"), " ") }.filter { it.isNotEmpty() }
     }
-    SubScreen(license.label, LicenseRoute(license)) {
+    SubScreen(stringResource(license.label), LicenseRoute(license)) {
         for (paragraph in paragraphs) Text(paragraph, Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodyMedium)
     }
 }
@@ -165,7 +165,7 @@ private fun SubScreen(title: String, route: NavKey, content: @Composable () -> U
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             MediumFlexibleTopAppBar(
-                title = { Text(title) },
+                title = { Text(title, Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = { actions.close(route) }) {
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))

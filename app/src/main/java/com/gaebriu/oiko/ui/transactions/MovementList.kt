@@ -32,10 +32,10 @@ import com.gaebriu.oiko.money.History
 import com.gaebriu.oiko.money.MoneyFormat
 import com.gaebriu.oiko.ui.LocalActions
 import com.gaebriu.oiko.ui.components.BalanceAvatar
-import com.gaebriu.oiko.ui.components.amountBelow
 import com.gaebriu.oiko.ui.components.appLocale
 import com.gaebriu.oiko.ui.components.dayHeader
 import com.gaebriu.oiko.ui.components.groupShape
+import com.gaebriu.oiko.ui.components.largeText
 import com.gaebriu.oiko.ui.theme.BalanceShape
 import com.gaebriu.oiko.ui.theme.Numbers
 import java.time.LocalDate
@@ -120,7 +120,7 @@ private fun MovementRow(movement: Movement, overview: Overview, seenFrom: Long?,
         else stringResource(R.string.transfer_amounts_spoken, spokenAmount, MoneyFormat.spoken(movement.toAmount ?: 0, requireNotNull(to).currency, locale)),
     ).joinToString(", ")
 
-    val amountBelow = amountBelow()
+    val amountBelow = largeText()
     val value = @Composable {
         if (exchange == null) Text(amount, style = Numbers.list, color = if (effect > 0 && !transferSeenFromOutside) colors.primary else colors.onSurface)
     }

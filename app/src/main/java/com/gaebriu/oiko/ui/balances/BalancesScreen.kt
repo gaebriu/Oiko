@@ -58,7 +58,13 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -75,12 +81,14 @@ import com.gaebriu.oiko.ui.LocalActions
 import com.gaebriu.oiko.ui.SettingsRoute
 import com.gaebriu.oiko.ui.components.AnimatedAmount
 import com.gaebriu.oiko.ui.components.actionsHidden
-import com.gaebriu.oiko.ui.components.amountBelow
 import com.gaebriu.oiko.ui.components.BalanceAvatar
 import com.gaebriu.oiko.ui.components.EmptyState
 import com.gaebriu.oiko.ui.components.FitText
 import com.gaebriu.oiko.ui.components.RegisterFab
 import com.gaebriu.oiko.ui.components.appLocale
+import com.gaebriu.oiko.ui.components.largeText
+import com.gaebriu.oiko.ui.components.readAfterActions
+import com.gaebriu.oiko.ui.components.readAs
 import com.gaebriu.oiko.ui.components.shared
 import com.gaebriu.oiko.ui.tabInsets
 import com.gaebriu.oiko.ui.theme.BalanceShape
@@ -101,7 +109,7 @@ fun BalancesScreen(overview: Overview?) {
         contentWindowInsets = tabInsets(),
         topBar = {
             if (overview == null || active.isEmpty()) {
-                MediumFlexibleTopAppBar(title = { Text(stringResource(R.string.nav_balances)) }, actions = { SettingsButton() }, scrollBehavior = scrollBehavior)
+                MediumFlexibleTopAppBar(title = { Text(stringResource(R.string.nav_balances), Modifier.semantics { heading() }) }, actions = { SettingsButton() }, scrollBehavior = scrollBehavior)
             } else {
                 TotalsBar(overview, scrollBehavior)
             }
@@ -142,6 +150,7 @@ private fun TotalsBar(overview: Overview, scrollBehavior: TopAppBarScrollBehavio
     val main = totals.first()
     val label = overview.active.singleOrNull()?.balance?.name ?: stringResource(R.string.total)
     val others = totals.drop(1).joinToString(" · ") { MoneyFormat.format(it.minor, it.currency, locale) }
+    val othersSpoken = totals.drop(1).joinToString(", ") { MoneyFormat.spoken(it.minor, it.currency, locale) }
     val labelStyle = MaterialTheme.typography.titleMedium
     val subtitleStyle = MaterialTheme.typography.bodyLarge
     // Sized in sp, so the bar grows with the font size instead of cutting the number.
@@ -158,10 +167,10 @@ private fun TotalsBar(overview: Overview, scrollBehavior: TopAppBarScrollBehavio
                     AnimatedAmount(text, main.minor, MoneyFormat.spoken(main.minor, main.currency, locale), Numbers.hero)
                 }
             } else {
-                FitText(text, style = LocalTextStyle.current)
+                FitText(text, Modifier.readAs(MoneyFormat.spoken(main.minor, main.currency, locale)), LocalTextStyle.current)
             }
         },
-        subtitle = { if (others.isNotEmpty()) FitText(others, style = subtitleStyle, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        subtitle = { if (others.isNotEmpty()) FitText(others, Modifier.readAs(othersSpoken), subtitleStyle, color = MaterialTheme.colorScheme.onSurfaceVariant) },
         actions = { SettingsButton() },
         expandedHeight = expandedHeight,
         scrollBehavior = scrollBehavior,
@@ -197,6 +206,8 @@ private fun BalanceList(overview: Overview, listState: LazyListState, padding: P
     var settleJob by remember { mutableStateOf<Job?>(null) }
     val settle = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     var archivedOpen by rememberSaveable { mutableStateOf(false) }
+    val moveUp = stringResource(R.string.action_move_up)
+    val moveDown = stringResource(R.string.action_move_down)
 
     fun swapIfNeeded() {
         val id = dragging ?: return
@@ -225,8 +236,18 @@ private fun BalanceList(overview: Overview, listState: LazyListState, padding: P
         }
     }
 
+    /** The way to change the order without dragging, for TalkBack and switches. */
+    fun moveActions(id: Long, index: Int): List<CustomAccessibilityAction> {
+        fun move(label: String, to: Int) = CustomAccessibilityAction(label) {
+            container.appScope.launch { container.repository.reorder(shownOrder.toMutableList().apply { remove(id); add(to, id) }) }
+            true
+        }
+        return listOfNotNull(if (index > 0) move(moveUp, index - 1) else null, if (index < order.lastIndex) move(moveDown, index + 1) else null)
+    }
+
     val direction = LocalLayoutDirection.current
     LazyColumn(
+        Modifier.readAfterActions(),
         state = listState,
         contentPadding = PaddingValues(
             start = padding.calculateStartPadding(direction) + 16.dp,
@@ -253,6 +274,7 @@ private fun BalanceList(overview: Overview, listState: LazyListState, padding: P
                     .zIndex(if (moved) 1f else 0f)
                     .graphicsLayer { translationY = if (moved) dragOffset else 0f }
                     .animateItem(placementSpec = if (moved) null else MaterialTheme.motionScheme.defaultSpatialSpec())
+                    .semantics { customActions = moveActions(id, index) }
                     .pointerInput(id) {
                         detectDragGesturesAfterLongPress(
                             onDragStart = {
@@ -311,7 +333,7 @@ fun BalanceRow(item: BalanceWithValue, index: Int, count: Int, lifted: Boolean, 
         MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "row",
     )
-    val amountBelow = amountBelow()
+    val amountBelow = largeText()
     val value = @Composable {
         AnimatedAmount(
             text = MoneyFormat.format(item.value, balance.currency, locale),
@@ -326,7 +348,7 @@ fun BalanceRow(item: BalanceWithValue, index: Int, count: Int, lifted: Boolean, 
             .fillMaxWidth()
             .clip(SmoothCornerShape(top, bottom))
             .background(color)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 72.dp)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -355,6 +377,8 @@ private fun ArchivedHeader(count: Int, open: Boolean, modifier: Modifier, onClic
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .clickable(role = Role.Button, onClick = onClick)
+            // Only for TalkBack to say whether it is open.
+            .semantics { if (open) collapse { onClick(); true } else expand { onClick(); true } }
             .heightIn(min = 48.dp)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,

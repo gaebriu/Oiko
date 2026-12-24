@@ -36,6 +36,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -47,6 +51,7 @@ import com.gaebriu.oiko.money.MoneyFormat
 import com.gaebriu.oiko.ui.EditGoalRoute
 import com.gaebriu.oiko.ui.LocalActions
 import com.gaebriu.oiko.ui.components.BalanceAvatar
+import com.gaebriu.oiko.ui.components.FitText
 import com.gaebriu.oiko.ui.components.NameLimit
 import com.gaebriu.oiko.ui.components.PickerField
 import com.gaebriu.oiko.ui.components.appLocale
@@ -84,6 +89,7 @@ fun EditGoalScreen(id: Long?, reopen: Boolean, overview: Overview?) {
     var name by rememberSaveable { mutableStateOf(goal?.name.orEmpty()) }
     var target by rememberSaveable { mutableLongStateOf(goal?.target ?: 0L) }
     var deadline by rememberSaveable { mutableStateOf(goal?.deadline?.toEpochDay()) }
+    val nameNeeded = stringResource(R.string.error_name)
     var nameError by remember { mutableStateOf(false) }
     // Reopening starts from a target the balance already passed, so the reason shows from the start.
     var targetError by remember { mutableStateOf(reopen) }
@@ -117,7 +123,7 @@ fun EditGoalScreen(id: Long?, reopen: Boolean, overview: Overview?) {
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             MediumFlexibleTopAppBar(
-                title = { Text(stringResource(if (id == null) R.string.new_goal else if (reopen) R.string.reopen_goal else R.string.edit_goal)) },
+                title = { FitText(stringResource(if (id == null) R.string.new_goal else if (reopen) R.string.reopen_goal else R.string.edit_goal), Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = { actions.close(route) }) {
                         Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_cancel))
@@ -140,10 +146,10 @@ fun EditGoalScreen(id: Long?, reopen: Boolean, overview: Overview?) {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it.take(NameLimit); nameError = false },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().semantics { if (nameError) error(nameNeeded) },
                 label = { Text(stringResource(R.string.name)) },
                 isError = nameError,
-                supportingText = if (nameError) { { Text(stringResource(R.string.error_name)) } } else null,
+                supportingText = if (nameError) { { Text(nameNeeded) } } else null,
                 singleLine = true,
                 shape = MaterialTheme.shapes.large,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
@@ -163,6 +169,7 @@ fun EditGoalScreen(id: Long?, reopen: Boolean, overview: Overview?) {
                         for (option in ov.withoutGoal) {
                             DropdownMenuItem(
                                 text = { Text(option.balance.name) },
+                                modifier = Modifier.semantics { selected = option.balance.id == balanceId },
                                 leadingIcon = { BalanceAvatar(BalanceShape.of(option.balance.shape), option.balance.name, 24.dp) },
                                 onClick = {
                                     pickingBalance = false
@@ -179,6 +186,7 @@ fun EditGoalScreen(id: Long?, reopen: Boolean, overview: Overview?) {
             PickerField(
                 label = stringResource(R.string.target),
                 value = MoneyFormat.format(target, currency, locale),
+                spoken = MoneyFormat.spoken(target, currency, locale),
                 onClick = { typingTarget = true },
                 support = when {
                     !targetError -> null

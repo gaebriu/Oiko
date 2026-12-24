@@ -37,7 +37,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -48,14 +47,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.gaebriu.oiko.R
 import com.gaebriu.oiko.container
@@ -71,9 +71,13 @@ import com.gaebriu.oiko.ui.GoalRoute
 import com.gaebriu.oiko.ui.LocalActions
 import com.gaebriu.oiko.ui.components.AnimatedAmount
 import com.gaebriu.oiko.ui.components.BalanceAvatar
+import com.gaebriu.oiko.ui.components.CapFont
 import com.gaebriu.oiko.ui.components.MenuItem
+import com.gaebriu.oiko.ui.components.FitText
 import com.gaebriu.oiko.ui.components.actionsHidden
 import com.gaebriu.oiko.ui.components.appLocale
+import com.gaebriu.oiko.ui.components.readAfterActions
+import com.gaebriu.oiko.ui.components.readAs
 import com.gaebriu.oiko.ui.components.shared
 import com.gaebriu.oiko.ui.theme.BalanceShape
 import com.gaebriu.oiko.ui.theme.Numbers
@@ -152,7 +156,7 @@ fun BalanceScreen(id: Long, overview: Overview?) {
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             LazyColumn(
-                Modifier.fillMaxSize(),
+                Modifier.readAfterActions().fillMaxSize(),
                 state = listState,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = padding.calculateBottomPadding() + 104.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -170,7 +174,7 @@ fun BalanceScreen(id: Long, overview: Overview?) {
                 val pill = CornerSize(50)
                 HorizontalFloatingToolbar(
                     expanded = true,
-                    modifier = Modifier.navigationBarsPadding().padding(bottom = 16.dp),
+                    modifier = Modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                     // The + button's colors: in surface colors it would blend with the rows under it.
                     colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
                     shape = SmoothCornerShape(pill, pill, pill, pill),
@@ -190,7 +194,12 @@ fun BalanceScreen(id: Long, overview: Overview?) {
         AlertDialog(
             onDismissRequest = { confirmArchive = false },
             title = { Text(stringResource(R.string.archive_title, balance.name)) },
-            text = { Text(stringResource(R.string.archive_body, balance.name, MoneyFormat.format(item.value, balance.currency, locale))) },
+            text = {
+                Text(
+                    stringResource(R.string.archive_body, balance.name, MoneyFormat.format(item.value, balance.currency, locale)),
+                    Modifier.readAs(stringResource(R.string.archive_body, balance.name, MoneyFormat.spoken(item.value, balance.currency, locale))),
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     confirmArchive = false
@@ -214,7 +223,7 @@ private fun BalanceTop(item: BalanceWithValue, overview: Overview?, empty: Boole
         Spacer(Modifier.height(16.dp))
         Text(
             balance.name,
-            modifier = shared("name-${balance.id}", text = true),
+            modifier = shared("name-${balance.id}", text = true).semantics { heading() },
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
         )
@@ -305,24 +314,25 @@ private fun DeleteDialog(item: BalanceWithValue, overview: Overview, onDismiss: 
     )
 }
 
-/** Icon over a short label. The label grows up to 130%, so all four still fit in the toolbar of a narrow phone. */
+/** Icon over a short label. The label grows up to 130%, or 120% with the largest display size, so all four fit in the toolbar. */
 @Composable
 private fun ToolbarAction(@DrawableRes icon: Int, @StringRes label: Int, enabled: Boolean = true, onClick: () -> Unit) {
     val color = if (enabled) LocalContentColor.current else LocalContentColor.current.copy(alpha = 0.38f)
+    // The largest display size leaves 320 dp, where the four only fit closer together.
+    val tight = LocalWindowInfo.current.containerDpSize.width < 340.dp
     Column(
         Modifier
             .clip(SmoothCornerShape(16.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)
-            .widthIn(min = 64.dp)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .widthIn(min = if (tight) 48.dp else 64.dp)
+            .padding(horizontal = if (tight) 4.dp else 8.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(painterResource(icon), contentDescription = null, tint = color)
-        val density = LocalDensity.current
-        CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
-            Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
+        CapFont(if (tight) 1.2f else 1.3f) {
+            FitText(stringResource(label), style = MaterialTheme.typography.labelMedium, color = color)
         }
     }
 }

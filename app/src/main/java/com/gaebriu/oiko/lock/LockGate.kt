@@ -29,6 +29,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -36,6 +38,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.withResumed
 import com.gaebriu.oiko.R
+import com.gaebriu.oiko.ui.components.announced
 
 /**
  * The app, or the lock screen in its place. While locked the app is not even composed: its sheets and menus are
@@ -79,9 +82,9 @@ private fun LockScreen(lock: AppLock) {
                     modifier = Modifier.background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.extraLargeIncreased).size(112.dp).scale(108f / 72f),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
-                Text(stringResource(R.string.lock_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.lock_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                 Button(::ask, contentPadding = ButtonDefaults.MediumContentPadding) { Text(stringResource(R.string.action_unlock)) }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center) }
+                error?.let { Text(it, Modifier.announced(), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center) }
             }
         }
     }
