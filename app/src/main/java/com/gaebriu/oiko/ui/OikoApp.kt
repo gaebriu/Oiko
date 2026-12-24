@@ -2,20 +2,28 @@ package com.gaebriu.oiko.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.unveilIn
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
@@ -43,6 +51,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
@@ -56,7 +66,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.scene.Scene
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.NavigationEvent
 import com.gaebriu.oiko.R
 import com.gaebriu.oiko.container
 import com.gaebriu.oiko.data.Goal
@@ -78,6 +91,7 @@ import com.gaebriu.oiko.ui.settings.SettingsScreen
 import com.gaebriu.oiko.ui.sheets.AdjustSheet
 import com.gaebriu.oiko.ui.sheets.EditAdjustSheet
 import com.gaebriu.oiko.ui.sheets.MovementSheet
+import com.gaebriu.oiko.ui.theme.LocalReduceMotion
 import com.gaebriu.oiko.ui.transactions.TransactionsScreen
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
@@ -143,10 +157,33 @@ private val fadeThrough = (
 private val crossfade: ContentTransform
     get() = fadeIn(spring(stiffness = 800f)) togetherWith fadeOut(spring(stiffness = 1600f))
 
-private val detailTransitions =
-    NavDisplay.transitionSpec { crossfade } +
-        NavDisplay.popTransitionSpec { crossfade } +
-        NavDisplay.predictivePopTransitionSpec { crossfade }
+/**
+ * The same two under the finger, which can stop anywhere: one screen is gone before the other
+ * arrives, so only what flies is on screen in between.
+ */
+private val heldCrossfade: ContentTransform
+    get() = fadeIn(tween(180, delayMillis = 120, easing = LinearEasing)) togetherWith fadeOut(tween(120, easing = LinearEasing))
+
+/**
+ * Every other back gesture: the screen shrinks into a card (see [Page]), uncovers the one below and at the end
+ * leaves the way the finger is going. It never fades: held there, two texts would be on top of each other.
+ */
+private fun heldCard(edge: Int): ContentTransform =
+    unveilIn(tween(90, delayMillis = 210, easing = LinearEasing), Color.Black.copy(alpha = 0.32f)) togetherWith
+        scaleOut(tween(300, easing = LinearOutSlowInEasing), targetScale = 0.85f) +
+        slideOutHorizontally(tween(90, delayMillis = 210, easing = FastOutLinearInEasing)) { if (edge == NavigationEvent.EDGE_RIGHT) -it else it }
+
+/** Marks a list and its detail, the only screens with elements that fly from one to the other. */
+private const val Flies = "flies"
+private val AnimatedContentTransitionScope<Scene<NavKey>>.flying: Boolean
+    get() = initialState.metadata[Flies].let { it != null && it == targetState.metadata[Flies] }
+
+/** A screen, with round corners while it leaves: under a back gesture it is a card. */
+@Composable
+private fun Page(content: @Composable () -> Unit) {
+    val leaving = LocalNavAnimatedContentScope.current.transition.targetState == EnterExitState.PostExit
+    Box(if (leaving) Modifier.clip(MaterialTheme.shapes.extraLarge) else Modifier) { content() }
+}
 
 /** How long the "goal reached" card stays: 4 s, or more if the system's accessibility settings ask for it. */
 @Composable
@@ -241,27 +278,31 @@ fun OikoApp() {
     }
 
     CompositionLocalProvider(LocalActions provides actions) {
-        Box(Modifier.fillMaxSize()) {
+        // Seen between two screens. The window's own background keeps the mode the phone was in when the app opened.
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             SharedTransitionLayout {
                 CompositionLocalProvider(LocalSharedScope provides this) {
                     NavDisplay(
                         backStack = backStack,
                         onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
-                        transitionSpec = { fadeThrough },
-                        popTransitionSpec = { fadeThrough },
-                        predictivePopTransitionSpec = { fadeThrough },
+                        transitionSpec = { if (flying) crossfade else fadeThrough },
+                        popTransitionSpec = { if (flying) crossfade else fadeThrough },
+                        predictivePopTransitionSpec = { edge -> if (flying) heldCrossfade else heldCard(edge) },
                         entryProvider = entryProvider {
-                            entry<BalancesRoute> { BalancesScreen(overview) }
-                            entry<TransactionsRoute> { TransactionsScreen(overview) }
-                            entry<GoalsRoute> { GoalsScreen(overview) }
-                            entry<BalanceRoute>(metadata = detailTransitions) { BalanceScreen(it.id, overview) }
-                            entry<EditBalanceRoute>(metadata = detailTransitions) { EditBalanceScreen(it.id, overview) }
-                            entry<GoalRoute>(metadata = detailTransitions) { GoalScreen(it.id, overview, covered = sheet != null) }
-                            entry<EditGoalRoute>(metadata = detailTransitions) { EditGoalScreen(it.id, it.reopen, overview) }
-                            entry<SettingsRoute>(metadata = detailTransitions) { SettingsScreen() }
-                            entry<LicenseRoute>(metadata = detailTransitions) { LicenseScreen(it.license) }
+                            entry<BalancesRoute>(metadata = mapOf(Flies to "balance")) { Page { BalancesScreen(overview) } }
+                            entry<TransactionsRoute> { Page { TransactionsScreen(overview) } }
+                            entry<GoalsRoute>(metadata = mapOf(Flies to "goal")) { Page { GoalsScreen(overview) } }
+                            entry<BalanceRoute>(metadata = mapOf(Flies to "balance")) { Page { BalanceScreen(it.id, overview) } }
+                            entry<EditBalanceRoute> { Page { EditBalanceScreen(it.id, overview) } }
+                            entry<GoalRoute>(metadata = mapOf(Flies to "goal")) { Page { GoalScreen(it.id, overview, covered = sheet != null) } }
+                            entry<EditGoalRoute> { Page { EditGoalScreen(it.id, it.reopen, overview) } }
+                            entry<SettingsRoute> { Page { SettingsScreen() } }
+                            entry<LicenseRoute> { Page { LicenseScreen(it.license) } }
                         },
                     )
+                    // The gesture moves the screens with the finger whatever the system's animation setting says.
+                    // This one, on top of NavDisplay's, only goes back.
+                    BackHandler(LocalReduceMotion.current && backStack.size > 1) { backStack.removeAt(backStack.lastIndex) }
                 }
             }
             AnimatedVisibility(

@@ -23,7 +23,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +52,7 @@ import com.gaebriu.oiko.ui.components.FitText
 import com.gaebriu.oiko.ui.components.appLocale
 import com.gaebriu.oiko.ui.components.format
 import com.gaebriu.oiko.ui.components.groupShape
+import com.gaebriu.oiko.ui.sheets.OikoSheet
 import com.gaebriu.oiko.ui.sheets.rememberFullSheetState
 import com.gaebriu.oiko.ui.theme.SmoothCornerShape
 import kotlinx.coroutines.Dispatchers
@@ -158,7 +158,7 @@ private fun ImportSheet(result: BackupResult, onDismiss: () -> Unit, onChooseOth
     }
     val pill = CornerSize(50).let { SmoothCornerShape(it, it, it, it) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    OikoSheet(onDismiss, sheetState) {
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(

@@ -1,8 +1,12 @@
 package com.gaebriu.oiko.ui.sheets
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
@@ -19,7 +23,6 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +46,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.gaebriu.oiko.R
 import com.gaebriu.oiko.data.Movement
@@ -136,14 +140,17 @@ fun MovementSheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    // The sheet grows and shrinks in both its parts. An effects spring, because it does not overshoot: what is
+    // resizing gets clipped, and the note field would lose its bottom edge.
+    val resize = MaterialTheme.motionScheme.defaultEffectsSpec<IntSize>()
+    OikoSheet(onDismiss, sheetState) {
         Column(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // On a short screen or with a large font this part scrolls, so the keypad and the buttons are always in reach.
             Column(
-                Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                Modifier.fillMaxWidth().weight(1f, fill = false).animateContentSize(resize).verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 TypeToggle(kind, transferEnabled = choices.size >= 2) { kind = it; error = null }
@@ -195,16 +202,21 @@ fun MovementSheet(
             }
             Spacer(Modifier.height(16.dp))
 
-            if (writingNote) {
-                NoteField(note, { note = it }) { writingNote = false }
-            } else {
-                Keypad(
-                    input = if (onReceived) received else sent,
-                    onChange = { if (onReceived) received = it else sent = it; error = null },
-                    onReject = { refuse() },
-                    // The two amounts of an exchange take the room of the taller keys.
-                    keyHeight = if (crossCurrency && LocalWindowInfo.current.containerDpSize.height < 840.dp) 48.dp else 64.dp,
-                )
+            // The two amounts of an exchange take the room of the taller keys.
+            val fullKey = if (crossCurrency && LocalWindowInfo.current.containerDpSize.height < 840.dp) 48.dp else 64.dp
+            val keyHeight by animateDpAsState(fullKey, MaterialTheme.motionScheme.defaultEffectsSpec())
+            // While the keys resize, the box just follows them. A second spring on top would lag and cut the last row.
+            Box(Modifier.animateContentSize(if (keyHeight == fullKey) resize else snap())) {
+                if (writingNote) {
+                    NoteField(note, { note = it }) { writingNote = false }
+                } else {
+                    Keypad(
+                        input = if (onReceived) received else sent,
+                        onChange = { if (onReceived) received = it else sent = it; error = null },
+                        onReject = { refuse() },
+                        keyHeight = keyHeight,
+                    )
+                }
             }
             Spacer(Modifier.height(16.dp))
             if (editing == null) SaveSplitButton(onSave = { save(false) }, onSaveAnother = { save(true) })

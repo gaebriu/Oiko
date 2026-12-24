@@ -55,6 +55,7 @@ import com.gaebriu.oiko.ui.components.BalanceAvatar
 import com.gaebriu.oiko.ui.components.MenuItem
 import com.gaebriu.oiko.ui.components.appLocale
 import com.gaebriu.oiko.ui.components.longDate
+import com.gaebriu.oiko.ui.components.scaledFrom
 import com.gaebriu.oiko.ui.components.shared
 import com.gaebriu.oiko.ui.theme.BalanceShape
 import com.gaebriu.oiko.ui.theme.Numbers
@@ -211,19 +212,21 @@ private fun GoalFigure(fraction: Float, percent: Int, near: Boolean, reached: Bo
                 .size(RingSize)
                 .graphicsLayer { val s = 0.7f + 0.3f * seal.value; scaleX = s; scaleY = s }
                 .sealBackground({ seal.value }) { lerp(colors.surfaceContainer, colors.tertiary, seal.value.coerceIn(0f, 1f)) },
-        )
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                modifier = Modifier.scaledFrom(RingSize).size(96.dp).graphicsLayer { alpha = seal.value.coerceIn(0f, 1f); scaleX = seal.value; scaleY = seal.value },
+                tint = colors.onTertiary,
+            )
+        }
         val density = LocalDensity.current
         Text(
             MoneyFormat.percent(percent, locale),
             modifier = Modifier.graphicsLayer { alpha = 1f - seal.value.coerceIn(0f, 1f) },
             // Sized from the ring, not from the font scale: it must stay inside.
             style = with(density) { flexStyle(44, 52, 560).copy(fontSize = 44.dp.toSp(), lineHeight = 52.dp.toSp()) },
-        )
-        Icon(
-            painterResource(R.drawable.ic_check),
-            contentDescription = null,
-            modifier = Modifier.size(96.dp).graphicsLayer { alpha = seal.value.coerceIn(0f, 1f); scaleX = seal.value; scaleY = seal.value },
-            tint = colors.onTertiary,
         )
     }
 }
