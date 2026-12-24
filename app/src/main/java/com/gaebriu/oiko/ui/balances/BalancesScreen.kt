@@ -1,6 +1,7 @@
 package com.gaebriu.oiko.ui.balances
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -39,6 +40,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -83,6 +86,7 @@ import com.gaebriu.oiko.ui.tabInsets
 import com.gaebriu.oiko.ui.theme.BalanceShape
 import com.gaebriu.oiko.ui.theme.Numbers
 import com.gaebriu.oiko.ui.theme.SmoothCornerShape
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @Composable
@@ -183,7 +187,15 @@ private fun BalanceList(overview: Overview, listState: LazyListState, padding: P
     var dragging by remember { mutableStateOf<Long?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val order = localOrder?.takeIf { it.toSet() == activeIds.toSet() } ?: activeIds
+    // The gesture's code outlives a recomposition, so it reads the order of the moment through these.
+    val shownOrder by rememberUpdatedState(order)
+    val savedOrder by rememberUpdatedState(activeIds)
     LaunchedEffect(activeIds) { if (dragging == null && localOrder == activeIds) localOrder = null }
+    val scope = rememberCoroutineScope()
+    // The row last dropped, while it slides into its slot.
+    var settling by remember { mutableStateOf<Long?>(null) }
+    var settleJob by remember { mutableStateOf<Job?>(null) }
+    val settle = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     var archivedOpen by rememberSaveable { mutableStateOf(false) }
 
     fun swapIfNeeded() {
@@ -204,9 +216,13 @@ private fun BalanceList(overview: Overview, listState: LazyListState, padding: P
 
     fun drop() {
         val final = localOrder
-        if (final != null && final != activeIds) container.appScope.launch { container.repository.reorder(final) }
+        if (final != null && final != savedOrder) container.appScope.launch { container.repository.reorder(final) }
+        settling = dragging
         dragging = null
-        dragOffset = 0f
+        settleJob = scope.launch {
+            animate(dragOffset, 0f, animationSpec = settle) { value, _ -> dragOffset = value }
+            settling = null
+        }
     }
 
     val direction = LocalLayoutDirection.current
@@ -225,6 +241,7 @@ private fun BalanceList(overview: Overview, listState: LazyListState, padding: P
         itemsIndexed(order, key = { _, id -> id }) { index, id ->
             val item = byId[id] ?: return@itemsIndexed
             val lifted = dragging == id
+            val moved = lifted || settling == id
             BalanceRow(
                 item = item,
                 index = index,
@@ -233,14 +250,16 @@ private fun BalanceList(overview: Overview, listState: LazyListState, padding: P
                 // A long press lifts the row; letting go without moving must not open it as well.
                 onClick = { if (dragging == null) actions.open(BalanceRoute(id)) },
                 modifier = Modifier
-                    .zIndex(if (lifted) 1f else 0f)
-                    .graphicsLayer { translationY = if (lifted) dragOffset else 0f }
-                    .animateItem(placementSpec = if (lifted) null else MaterialTheme.motionScheme.defaultSpatialSpec())
+                    .zIndex(if (moved) 1f else 0f)
+                    .graphicsLayer { translationY = if (moved) dragOffset else 0f }
+                    .animateItem(placementSpec = if (moved) null else MaterialTheme.motionScheme.defaultSpatialSpec())
                     .pointerInput(id) {
                         detectDragGesturesAfterLongPress(
                             onDragStart = {
+                                settleJob?.cancel()
+                                settling = null
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                localOrder = order
+                                localOrder = shownOrder
                                 dragging = id
                                 dragOffset = 0f
                             },

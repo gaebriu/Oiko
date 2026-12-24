@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -133,7 +132,7 @@ fun AmountSheet(
     val shake = remember { Animatable(0f) }
     val unchanged = current != null && amount == current
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    OikoSheet(onDismiss, sheetState) {
         Column(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

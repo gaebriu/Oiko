@@ -16,11 +16,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -119,7 +121,19 @@ fun BalanceAvatar(shape: BalanceShape, name: String, size: Dp, modifier: Modifie
             initialOf(name),
             style = flexStyle(letter.toInt().coerceAtLeast(6), (letter * 1.2f).toInt().coerceAtLeast(8), 600).copy(fontSize = letter.sp),
             color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.scaledFrom(size),
         )
+    }
+}
+
+/** Grows and shrinks what is inside a box made for [size] while the box flies between two screens. */
+fun Modifier.scaledFrom(size: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(Constraints())
+    layout(placeable.width, placeable.height) {
+        placeable.placeWithLayer(0, 0) {
+            scaleX = constraints.maxWidth.toFloat() / size.roundToPx()
+            scaleY = scaleX
+        }
     }
 }
 

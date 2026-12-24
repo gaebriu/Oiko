@@ -117,21 +117,25 @@ O Fill fica ligado também nos itens não selecionados da barra de navegação. 
 
 - Posição, tamanho e forma: `defaultSpatialSpec` (com algum bounce). Elementos pequenos, como teclas e toggles, usam `fastSpatialSpec`. Transições de ecrã inteiro usam `slowSpatialSpec`.
 - Cor e opacidade: `defaultEffectsSpec` e `fastEffectsSpec`, sem bounce.
-- Não há durações fixas com easing linear. A única exceção é a fase da onda dos indicadores wavy, que avança a velocidade constante, como o próprio Material 3 faz.
+- Não há durações fixas com easing linear, com duas exceções. A onda dos indicadores wavy avança a velocidade constante, como o próprio Material 3 faz. E no gesto de voltar é o dedo que marca o ritmo.
+- A troca entre ecrãs sem nada em comum usa durações fixas, porque uma spring não sabe esperar que o ecrã antigo saia para o novo entrar.
 
 | Momento | O que acontece |
 |---|---|
 | Valor muda | Cada coluna de algarismos rola: para cima se o valor sobe, para baixo se desce. Os algarismos que não mudam ficam parados. O peso respira. |
-| Lista → detalhe do saldo | Shared element da forma, do nome e do valor. O predictive back segue o dedo e desfaz a transição. |
+| Lista → detalhe do saldo ou do objetivo | Shared element da forma, do nome e do valor, com um crossfade no resto. O predictive back segue o dedo e desfaz a transição. |
+| Entre ecrãs sem nada em comum | O antigo desaparece antes de o novo aparecer, para os textos nunca se sobreporem. |
+| Voltar com o gesto, nesses ecrãs | O ecrã encolhe num cartão de cantos redondos e destapa o de baixo, escurecido. No fim do gesto, o cartão sai para o lado para onde o dedo vai, sem se desfazer, para nunca haver dois textos misturados. |
+| Sheet que muda de altura | Ao abrir a nota, ou ao passar para uma transferência entre moedas, a sheet cresce ou encolhe até à altura nova, e as teclas com ela. Usa `defaultEffectsSpec`, sem bounce, para o campo da nota não ficar cortado. |
 | FAB → FAB Menu | O + passa a × e os itens Entrada, Saída, Transferência e Acerto saem em cascata. |
 | Tipo na sheet | Connected button group: o tipo selecionado fica em pílula e os outros com cantos de 8 dp. |
 | Tecla carregada | O raio passa de pílula a 16 dp e volta com bounce ao soltar. |
 | Valor inválido | O número treme na horizontal (spring), haptic REJECT e aparece o texto de erro. |
-| Arrastar saldo | A linha levantada sobe dois tons de superfície, sem sombra colorida. Há um tick háptico em cada troca de posição. |
+| Arrastar saldo | A linha levantada sobe dois tons de superfície, sem sombra colorida. Há um tick háptico em cada troca de posição. Ao largar, desliza até ao lugar. |
 | Objetivo quase cumprido (90% ou mais) | Proposta: a onda fica mais alta (amplitude de 3 para 5 dp) e mais apertada (comprimento de 40 para 28 dp), anda ao dobro da velocidade e passa de `primary` para `tertiary`. Percebe-se que falta pouco sem ler nada. |
 | Meta atingida | A onda alisa até ficar reta nos 100%. A forma do objetivo faz morph de círculo para SoftBurst, como um selo, com haptic CONFIRM e um toque curto. Aparece "Chegaste aos 1200 €.". Se a meta for atingida noutro ecrã ou pelo widget, aparece um cartão no topo do ecrã onde estás, que desaparece sozinho ao fim de 4 s. |
 
-Com "Remover animações" ligado (`ANIMATOR_DURATION_SCALE` a 0), todas as springs passam a `snap()`, a onda fica parada e os algarismos trocam sem rolar. O Compose já respeita a escala na maior parte das animações, e eu forço-a nas infinitas.
+Com "Remover animações" ligado (`ANIMATOR_DURATION_SCALE` a 0), todas as springs passam a `snap()`, a onda fica parada e os algarismos trocam sem rolar. O Compose já respeita a escala na maior parte das animações, e eu forço-a nas infinitas. O gesto de voltar também não mexe nada: o ecrã ou a sheet fica quieto até largares o dedo. A app segue a opção na hora, mesmo que a ligues com ela aberta.
 
 Ficam de fora as animações de entrada das listas ao abrir um ecrã, o parallax e qualquer animação decorativa no estado vazio.
 
@@ -481,3 +485,4 @@ Revê estas, porque não as perguntei:
 25. O widget "Objetivo" segue o número interno do objetivo. Depois de importares uma cópia de outro telemóvel, pode passar a mostrar outro objetivo, ou nenhum. Para escolheres outro, mantém o dedo no widget e toca no botão de configurar.
 26. O tema é aplicado pela app e não pelo Android. Na 0.6.0 era o Android, e isso fazia-o esquecer o idioma escolhido para a app sempre que o telemóvel reiniciava.
 27. O símbolo do ícone ficou a 88% do tamanho do conceito, com as mesmas proporções. No tamanho original enchia o círculo e parecia maior do que os ícones da Google ao lado.
+28. O crossfade ficou só entre uma lista e o seu detalhe, onde há elementos que voam de um ecrã para o outro. Nas Definições, nas licenças e nos ecrãs de editar só misturava dois textos, e saiu.

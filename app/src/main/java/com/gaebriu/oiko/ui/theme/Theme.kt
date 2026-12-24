@@ -1,6 +1,6 @@
 package com.gaebriu.oiko.ui.theme
 
-import android.provider.Settings
+import android.animation.ValueAnimator
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -10,7 +10,8 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -42,8 +43,11 @@ private object NoMotion : MotionScheme {
 @Composable
 fun OikoTheme(dark: Boolean, content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val reduceMotion = remember {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    // Followed while the app is open: the setting is one tap away in the quick settings.
+    val reduceMotion by produceState(!ValueAnimator.areAnimatorsEnabled()) {
+        val listener = ValueAnimator.DurationScaleChangeListener { value = it == 0f }
+        ValueAnimator.registerDurationScaleChangeListener(listener)
+        awaitDispose { ValueAnimator.unregisterDurationScaleChangeListener(listener) }
     }
     MaterialExpressiveTheme(
         colorScheme = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context),

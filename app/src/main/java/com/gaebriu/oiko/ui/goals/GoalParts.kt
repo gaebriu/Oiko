@@ -55,6 +55,7 @@ import com.gaebriu.oiko.money.MoneyFormat
 import com.gaebriu.oiko.ui.components.appLocale
 import com.gaebriu.oiko.ui.components.longDate
 import com.gaebriu.oiko.ui.components.monthLabel
+import com.gaebriu.oiko.ui.components.scaledFrom
 import com.gaebriu.oiko.ui.theme.BalanceShape
 import com.gaebriu.oiko.ui.theme.LocalReduceMotion
 import com.gaebriu.oiko.ui.theme.path
@@ -151,7 +152,7 @@ fun Modifier.sealBackground(progress: () -> Float, color: () -> Color): Modifier
 fun GoalSeal(size: Dp, modifier: Modifier = Modifier, progress: () -> Float = { 1f }) {
     val colors = MaterialTheme.colorScheme
     Box(modifier.size(size).sealBackground(progress) { colors.tertiary }, contentAlignment = Alignment.Center) {
-        Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(size * 0.45f), tint = colors.onTertiary)
+        Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.scaledFrom(size).size(size * 0.45f), tint = colors.onTertiary)
     }
 }
 
