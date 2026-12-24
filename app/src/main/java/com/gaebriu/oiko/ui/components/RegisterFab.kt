@@ -30,6 +30,10 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.gaebriu.oiko.R
@@ -55,10 +59,12 @@ fun RegisterFab(visible: Boolean, transferEnabled: Boolean, onRegister: (Movemen
         enter = scaleIn(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
         exit = scaleOut(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
     ) {
-        FloatingActionButtonMenu(expanded = expanded, button = { ToggleFab(expanded) { expanded = !expanded } }) {
+        // One group, so TalkBack goes from the + to its options and not to whatever is under them.
+        FloatingActionButtonMenu(expanded = expanded, modifier = Modifier.semantics { isTraversalGroup = true }, button = { ToggleFab(expanded) { expanded = !expanded } }) {
             for ((type, label, icon) in items) {
                 FloatingActionButtonMenuItem(
                     onClick = { expanded = false; onRegister(type) },
+                    modifier = Modifier.semantics { role = Role.Button },
                     text = { Text(stringResource(label)) },
                     icon = { Icon(painterResource(icon), contentDescription = null) },
                 )
@@ -79,7 +85,8 @@ private fun ToggleFab(expanded: Boolean, onClick: () -> Unit) {
             .shadow(6.dp, shape)
             .clip(shape)
             .background(lerp(colors.primaryContainer, colors.primary, progress.coerceIn(0f, 1f)))
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { traversalIndex = -1f }, // before the options, which are above it
         contentAlignment = Alignment.Center,
     ) {
         Icon(

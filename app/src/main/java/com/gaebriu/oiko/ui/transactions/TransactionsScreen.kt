@@ -41,6 +41,11 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.gaebriu.oiko.R
 import com.gaebriu.oiko.data.MovementType
@@ -51,6 +56,7 @@ import com.gaebriu.oiko.ui.components.BalanceAvatar
 import com.gaebriu.oiko.ui.components.EmptyState
 import com.gaebriu.oiko.ui.components.RegisterFab
 import com.gaebriu.oiko.ui.components.actionsHidden
+import com.gaebriu.oiko.ui.components.readAfterActions
 import com.gaebriu.oiko.ui.tabInsets
 import com.gaebriu.oiko.ui.theme.BalanceShape
 import kotlinx.coroutines.launch
@@ -78,7 +84,7 @@ fun TransactionsScreen(overview: Overview?) {
         topBar = {
             Column {
                 MediumFlexibleTopAppBar(
-                    title = { Text(stringResource(R.string.nav_transactions)) },
+                    title = { Text(stringResource(R.string.nav_transactions), Modifier.semantics { heading() }) },
                     // Stays in surface, so the bar, the filters and the day headers are one piece.
                     colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surface),
                     scrollBehavior = scrollBehavior,
@@ -118,7 +124,7 @@ fun TransactionsScreen(overview: Overview?) {
         val direction = LocalLayoutDirection.current
         LazyColumn(
             // The top padding is outside the list, so the headers stop under the filters.
-            modifier = Modifier.padding(top = padding.calculateTopPadding()),
+            modifier = Modifier.readAfterActions().padding(top = padding.calculateTopPadding()),
             state = listState,
             contentPadding = PaddingValues(
                 start = padding.calculateStartPadding(direction) + 16.dp,
@@ -159,6 +165,7 @@ private fun Filters(filter: MovementFilter, overview: Overview, onChange: (Movem
                     if (type != filter.type) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     onChange(filter.copy(type = type))
                 },
+                modifier = Modifier.semantics { role = Role.RadioButton },
                 label = { Text(stringResource(label)) },
             )
         }
@@ -174,14 +181,20 @@ private fun BalanceFilter(selectedId: Long?, overview: Overview, onSelect: (Long
         FilterChip(
             selected = selected != null,
             onClick = { open = true },
+            modifier = Modifier.semantics { role = Role.DropdownList },
             label = { Text(selected?.name ?: stringResource(R.string.balance)) },
             trailingIcon = { Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.size(18.dp)) },
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.large) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.all_balances)) }, onClick = { open = false; onSelect(null) })
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.all_balances)) },
+                modifier = Modifier.semantics { this.selected = selected == null },
+                onClick = { open = false; onSelect(null) },
+            )
             for ((balance) in overview.active + overview.archived) {
                 DropdownMenuItem(
                     text = { Text(balance.name) },
+                    modifier = Modifier.semantics { this.selected = balance.id == selected?.id },
                     leadingIcon = { BalanceAvatar(BalanceShape.of(balance.shape), balance.name, 24.dp) },
                     onClick = { open = false; onSelect(balance.id) },
                 )

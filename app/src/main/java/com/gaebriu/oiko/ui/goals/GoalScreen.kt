@@ -37,6 +37,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -55,6 +57,7 @@ import com.gaebriu.oiko.ui.components.BalanceAvatar
 import com.gaebriu.oiko.ui.components.MenuItem
 import com.gaebriu.oiko.ui.components.appLocale
 import com.gaebriu.oiko.ui.components.longDate
+import com.gaebriu.oiko.ui.components.readAs
 import com.gaebriu.oiko.ui.components.scaledFrom
 import com.gaebriu.oiko.ui.components.shared
 import com.gaebriu.oiko.ui.theme.BalanceShape
@@ -132,7 +135,7 @@ fun GoalScreen(id: Long, overview: Overview?, covered: Boolean) {
             Spacer(Modifier.height(24.dp))
             Text(
                 goal.name,
-                modifier = shared("goal-name-$id", text = true),
+                modifier = shared("goal-name-$id", text = true).semantics { heading() },
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
             )
@@ -146,12 +149,18 @@ fun GoalScreen(id: Long, overview: Overview?, covered: Boolean) {
             if (!reached) {
                 Text(
                     stringResource(R.string.goal_of, MoneyFormat.format(goal.target, balance.currency, locale, short = true)),
+                    Modifier.readAs(stringResource(R.string.goal_of, MoneyFormat.spoken(goal.target, balance.currency, locale, short = true))),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Spacer(Modifier.height(16.dp))
-            Text(goalStatus(goal, item.value, balance.currency), style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Heading), textAlign = TextAlign.Center)
+            Text(
+                goalStatus(goal, item.value, balance.currency),
+                Modifier.readAs(goalStatus(goal, item.value, balance.currency, aloud = true)),
+                style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Heading),
+                textAlign = TextAlign.Center,
+            )
             goal.reachedAt?.let {
                 Text(
                     longDate(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate(), locale),

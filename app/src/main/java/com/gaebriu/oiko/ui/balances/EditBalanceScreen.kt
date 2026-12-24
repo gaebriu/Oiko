@@ -9,14 +9,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -49,6 +52,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -62,6 +67,7 @@ import com.gaebriu.oiko.data.Overview
 import com.gaebriu.oiko.money.MoneyFormat
 import com.gaebriu.oiko.ui.EditBalanceRoute
 import com.gaebriu.oiko.ui.LocalActions
+import com.gaebriu.oiko.ui.components.FitText
 import com.gaebriu.oiko.ui.components.NameLimit
 import com.gaebriu.oiko.ui.components.PickerField
 import com.gaebriu.oiko.ui.components.appLocale
@@ -96,6 +102,7 @@ fun EditBalanceScreen(id: Long?, overview: Overview?) {
         mutableStateOf(balance?.shape ?: BalanceShape.choices.firstOrNull { s -> ov.balances.none { it.balance.shape == s.key } }?.key ?: BalanceShape.Circle.key)
     }
     var initial by rememberSaveable { mutableLongStateOf(0L) }
+    val nameNeeded = stringResource(R.string.error_name)
     var nameError by remember { mutableStateOf(false) }
     var pickingCurrency by remember { mutableStateOf(false) }
     var typingInitial by remember { mutableStateOf(false) }
@@ -125,7 +132,7 @@ fun EditBalanceScreen(id: Long?, overview: Overview?) {
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             MediumFlexibleTopAppBar(
-                title = { Text(stringResource(if (id == null) R.string.new_balance else R.string.edit_balance)) },
+                title = { FitText(stringResource(if (id == null) R.string.new_balance else R.string.edit_balance), Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = { actions.close(route) }) {
                         Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_cancel))
@@ -149,10 +156,10 @@ fun EditBalanceScreen(id: Long?, overview: Overview?) {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it.take(NameLimit); nameError = false },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().semantics { if (nameError) error(nameNeeded) },
                 label = { Text(stringResource(R.string.name)) },
                 isError = nameError,
-                supportingText = if (nameError) { { Text(stringResource(R.string.error_name)) } } else null,
+                supportingText = if (nameError) { { Text(nameNeeded) } } else null,
                 singleLine = true,
                 shape = MaterialTheme.shapes.large,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
@@ -173,6 +180,7 @@ fun EditBalanceScreen(id: Long?, overview: Overview?) {
                 PickerField(
                     label = stringResource(R.string.initial_amount),
                     value = MoneyFormat.format(initial, currency, locale),
+                    spoken = MoneyFormat.spoken(initial, currency, locale),
                     onClick = { typingInitial = true },
                     support = stringResource(R.string.initial_amount_hint),
                 )
@@ -212,22 +220,26 @@ private fun phoneCurrency(appLocale: ULocale): String =
 private fun ShapeGrid(selected: String, onPick: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.shape), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.shape), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
         for (row in BalanceShape.choices.chunked(4)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {
                 for (shape in row) {
                     val isSelected = shape.key == selected
                     val label = stringResource(shape.label)
                     Box(
                         Modifier
-                            .size(72.dp)
+                            // 72 dp, or a quarter of the width when the display size leaves less.
+                            .weight(1f, fill = false)
+                            .widthIn(max = 72.dp)
+                            .aspectRatio(1f)
                             .clip(SmoothCornerShape(20.dp))
                             .background(if (isSelected) colors.primaryContainer else colors.surface)
                             .selectable(selected = isSelected, role = Role.RadioButton) { onPick(shape.key) }
                             .semantics { contentDescription = label },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(Modifier.size(44.dp).background(if (isSelected) colors.primary else colors.secondaryContainer, PolygonShape(shape.polygon)))
+                        // The shape is what is being chosen here, so it needs more contrast than an avatar.
+                        Box(Modifier.fillMaxSize(0.6f).background(if (isSelected) colors.primary else colors.outline, PolygonShape(shape.polygon)))
                     }
                 }
             }

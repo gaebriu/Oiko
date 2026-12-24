@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.glance.action.ActionParameters
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gaebriu.oiko.MainActivity
@@ -93,11 +95,11 @@ private fun RegisterOverHome(balanceId: Long?, onDone: () -> Unit, onOpenApp: ()
         onDone()
     }
     // The card floats over the home screen, so a tap next to it only gets it out of the way.
+    val close = stringResource(R.string.action_close)
     Box(
-        Modifier.fillMaxSize().clickable(
+        Modifier.fillMaxSize().semantics { contentDescription = close }.clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
-            onClickLabel = stringResource(R.string.action_close),
             onClick = onDone,
         ),
     ) { ReachedCardHost(reached, overview) { onOpenApp() } }

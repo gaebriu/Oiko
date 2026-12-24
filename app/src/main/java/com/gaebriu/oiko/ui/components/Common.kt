@@ -1,7 +1,9 @@
 package com.gaebriu.oiko.ui.components
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.icu.text.DateFormat
 import android.icu.util.ULocale
+import android.view.accessibility.AccessibilityManager
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -13,16 +15,27 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,12 +97,44 @@ fun monthLabel(date: LocalDate, locale: ULocale, today: LocalDate = LocalDate.no
 /**
  * Whether floating actions should be out of the way: after scrolling down, until scrolling up. At
  * the top they always show, because a list that got short can no longer be scrolled to bring them back.
+ * They also stay with TalkBack or a switch: there, a button that is not on screen cannot be found.
  */
-val LazyListState.actionsHidden: Boolean get() = lastScrolledForward && canScrollBackward
+val LazyListState.actionsHidden: Boolean
+    @Composable get() = lastScrolledForward && canScrollBackward && !movesByElement()
 
-/** Whether a row puts its amount under the name: with a large font there is no room for both side by side. */
+/** Whether an accessibility service goes through the screen element by element, like TalkBack and Switch Access. */
 @Composable
-fun amountBelow(): Boolean = LocalDensity.current.fontScale > 1.3f
+private fun movesByElement(): Boolean {
+    val manager = LocalContext.current.getSystemService(AccessibilityManager::class.java)
+    fun read() = manager.isTouchExplorationEnabled || manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).any {
+        it.capabilities and AccessibilityServiceInfo.CAPABILITY_CAN_REQUEST_TOUCH_EXPLORATION != 0 || it.id.contains("switch", ignoreCase = true)
+    }
+    return produceState(read()) {
+        val listener = AccessibilityManager.AccessibilityServicesStateChangeListener { value = read() }
+        manager.addAccessibilityServicesStateChangeListener(listener)
+        awaitDispose { manager.removeAccessibilityServicesStateChangeListener(listener) }
+    }.value
+}
+
+/** TalkBack reads [text] instead of what is written, for amounts such as "51,00 US$". */
+fun Modifier.readAs(text: String): Modifier = clearAndSetSemantics { contentDescription = text }
+
+/** For a long list: TalkBack goes through the screen's floating buttons first, and does not leave them for after years of transactions. */
+fun Modifier.readAfterActions(): Modifier = semantics { isTraversalGroup = true; traversalIndex = 1f }
+
+/** TalkBack reads this as soon as it shows or changes, for errors that appear away from the finger. */
+fun Modifier.announced(): Modifier = semantics { liveRegion = LiveRegionMode.Polite }
+
+/** Whether text is too large for the width: past 130% on a 360 dp phone, or less with a larger display size. Rows then put the amount under the name. */
+@Composable
+fun largeText(): Boolean = LocalDensity.current.fontScale * 360 / LocalWindowInfo.current.containerDpSize.width.value.coerceIn(1f, 360f) > 1.3f
+
+/** Text in [content] grows with the system font up to [max], where more would not fit. */
+@Composable
+fun CapFont(max: Float, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(max)), content = content)
+}
 
 /** The longest name of a balance or a goal. */
 const val NameLimit = 40

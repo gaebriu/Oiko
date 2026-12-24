@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,7 +47,7 @@ private val KeyStyle = flexStyle(28, 36, 500)
  * off for currencies without decimals. Long-press on backspace clears everything.
  */
 @Composable
-fun Keypad(input: AmountInput, onChange: (AmountInput) -> Unit, onReject: () -> Unit, modifier: Modifier = Modifier, keyHeight: Dp = 64.dp) {
+fun Keypad(input: AmountInput, onChange: (AmountInput) -> Unit, onReject: () -> Unit, modifier: Modifier = Modifier, keyHeight: Dp = keyHeight()) {
     val locale = appLocale()
     val separator = remember(locale) { DecimalFormatSymbols.getInstance(locale).decimalSeparatorString }
     fun apply(next: AmountInput?) = if (next == null) onReject() else onChange(next)
@@ -60,7 +61,7 @@ fun Keypad(input: AmountInput, onChange: (AmountInput) -> Unit, onReject: () -> 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Key(keyHeight, onClick = { apply(input.decimal()) }, enabled = input.fractionDigits > 0) { Text(separator, style = KeyStyle) }
             Key(keyHeight, onClick = { apply(input.digit('0')) }) { Text("0", style = KeyStyle) }
-            Key(keyHeight, onClick = { apply(input.backspace()) }, onLongClick = { onChange(input.clear()) }) {
+            Key(keyHeight, onClick = { apply(input.backspace()) }, onLongClick = { onChange(input.clear()) }, longClickLabel = stringResource(R.string.key_clear)) {
                 Icon(painterResource(R.drawable.ic_backspace), stringResource(R.string.key_backspace))
             }
         }
@@ -75,6 +76,7 @@ private fun RowScope.Key(
     onClick: () -> Unit,
     enabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
+    longClickLabel: String? = null,
     content: @Composable () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -93,6 +95,7 @@ private fun RowScope.Key(
                 indication = ripple(),
                 enabled = enabled,
                 role = Role.Button,
+                onLongClickLabel = longClickLabel,
                 onLongClick = onLongClick?.let { { haptic.performHapticFeedback(HapticFeedbackType.LongPress); it() } },
                 onClick = { haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap); onClick() },
             ),
@@ -103,3 +106,7 @@ private fun RowScope.Key(
         }
     }
 }
+
+/** 64 dp, or 48 if the window is not [enough] tall: what is above the keys needs the room. The largest display size leaves less than 700. */
+@Composable
+fun keyHeight(enough: Dp = 700.dp): Dp = if (LocalWindowInfo.current.containerDpSize.height < enough) 48.dp else 64.dp

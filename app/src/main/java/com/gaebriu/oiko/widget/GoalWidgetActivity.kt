@@ -31,6 +31,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -84,7 +86,7 @@ private fun ChooseGoal(onChoose: (Goal) -> Unit, onOpenApp: () -> Unit) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = { MediumFlexibleTopAppBar(title = { Text(stringResource(R.string.widget_choose_goal)) }, scrollBehavior = scrollBehavior) },
+        topBar = { MediumFlexibleTopAppBar(title = { Text(stringResource(R.string.widget_choose_goal), Modifier.semantics { heading() }) }, scrollBehavior = scrollBehavior) },
     ) { padding ->
         if (overview == null) return@Scaffold
         if (overview.goals.isEmpty()) {

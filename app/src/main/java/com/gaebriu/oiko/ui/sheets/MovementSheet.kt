@@ -1,10 +1,10 @@
 package com.gaebriu.oiko.ui.sheets
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -38,12 +39,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -58,7 +60,9 @@ import com.gaebriu.oiko.money.Money
 import com.gaebriu.oiko.money.MoneyFormat
 import com.gaebriu.oiko.ui.components.AnimatedAmount
 import com.gaebriu.oiko.ui.components.Keypad
+import com.gaebriu.oiko.ui.components.announced
 import com.gaebriu.oiko.ui.components.appLocale
+import com.gaebriu.oiko.ui.components.keyHeight
 import com.gaebriu.oiko.ui.theme.Numbers
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -166,20 +170,12 @@ fun MovementSheet(
                         TypedAmount(received, toCurrency, stringResource(R.string.received), focused = onReceived, compact = true) { typingReceived = true }
                         val rate = ExchangeRate.of(sent.minor, sent.fractionDigits, received.minor, received.fractionDigits)
                         // An error takes the place of the rate: this is the tallest sheet, and a line less is a chip more in view.
-                        Text(
-                            error?.let { stringResource(it) } ?: rate?.let { MoneyFormat.rate(it, from.balance.currency, toCurrency, locale) } ?: " ",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        HintLine(error, rate?.let { MoneyFormat.rate(it, from.balance.currency, toCurrency, locale) })
                     } else {
                         TypedAmount(sent, from.balance.currency, null, focused = true, compact = false) {}
                     }
                 }
-                if (!crossCurrency) Text(
-                    error?.let { stringResource(it) } ?: " ",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
+                if (!crossCurrency) HintLine(error)
                 Spacer(Modifier.height(8.dp))
 
                 FlowRow(
@@ -196,14 +192,14 @@ fun MovementSheet(
                     AssistChip(
                         onClick = { writingNote = true },
                         label = { Text(note.ifBlank { stringResource(R.string.note) }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        leadingIcon = { Icon(painterResource(R.drawable.ic_notes), null, Modifier.size(18.dp)) },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_notes), if (note.isBlank()) null else stringResource(R.string.note), Modifier.size(18.dp)) },
                     )
                 }
             }
             Spacer(Modifier.height(16.dp))
 
             // The two amounts of an exchange take the room of the taller keys.
-            val fullKey = if (crossCurrency && LocalWindowInfo.current.containerDpSize.height < 840.dp) 48.dp else 64.dp
+            val fullKey = if (crossCurrency) keyHeight(840.dp) else keyHeight()
             val keyHeight by animateDpAsState(fullKey, MaterialTheme.motionScheme.defaultEffectsSpec())
             // While the keys resize, the box just follows them. A second spring on top would lag and cut the last row.
             Box(Modifier.animateContentSize(if (keyHeight == fullKey) resize else snap())) {
@@ -225,14 +221,27 @@ fun MovementSheet(
     }
 }
 
+/** The error, which TalkBack reads out, or else [hint]. Without either the line is blank and only keeps its height. */
+@Composable
+private fun HintLine(@StringRes error: Int?, hint: String? = null) {
+    Text(
+        error?.let { stringResource(it) } ?: hint ?: " ",
+        modifier = if (error != null) Modifier.announced() else if (hint == null) Modifier.clearAndSetSemantics {} else Modifier,
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+}
+
 /** The amount being typed. [label] and [compact] are for the two numbers of a transfer between currencies. */
 @Composable
 private fun TypedAmount(input: AmountInput, currency: String, label: String?, focused: Boolean, compact: Boolean, onClick: () -> Unit) {
     val locale = appLocale()
     val colors = MaterialTheme.colorScheme
     val spoken = stringResource(R.string.amount_spoken, MoneyFormat.spoken(input.minor, currency, locale))
-    Column(Modifier.clickable(enabled = compact, onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (label != null) Text(label, style = MaterialTheme.typography.labelLarge, color = if (focused) colors.primary else colors.onSurfaceVariant)
+    Column(if (compact) Modifier.selectable(focused, onClick = onClick) else Modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        // The amount below already says it.
+        if (label != null) Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge, color = if (focused) colors.primary else colors.onSurfaceVariant)
         AnimatedAmount(
             text = MoneyFormat.typing(input, currency, locale),
             value = input.minor,

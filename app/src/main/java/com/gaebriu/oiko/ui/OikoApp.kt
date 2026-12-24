@@ -58,6 +58,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -79,6 +82,7 @@ import com.gaebriu.oiko.data.Overview
 import com.gaebriu.oiko.ui.balances.BalanceScreen
 import com.gaebriu.oiko.ui.balances.BalancesScreen
 import com.gaebriu.oiko.ui.balances.EditBalanceScreen
+import com.gaebriu.oiko.ui.components.CapFont
 import com.gaebriu.oiko.ui.components.FitText
 import com.gaebriu.oiko.ui.goals.EditGoalScreen
 import com.gaebriu.oiko.ui.goals.GoalReachedCard
@@ -178,11 +182,12 @@ private const val Flies = "flies"
 private val AnimatedContentTransitionScope<Scene<NavKey>>.flying: Boolean
     get() = initialState.metadata[Flies].let { it != null && it == targetState.metadata[Flies] }
 
-/** A screen, with round corners while it leaves: under a back gesture it is a card. */
+/** A screen, with round corners while it leaves: under a back gesture it is a card. TalkBack says [title] when it opens. */
 @Composable
-private fun Page(content: @Composable () -> Unit) {
+private fun Page(title: String?, content: @Composable () -> Unit) {
     val leaving = LocalNavAnimatedContentScope.current.transition.targetState == EnterExitState.PostExit
-    Box(if (leaving) Modifier.clip(MaterialTheme.shapes.extraLarge) else Modifier) { content() }
+    val named = if (title == null || leaving) Modifier else Modifier.semantics { paneTitle = title; isTraversalGroup = true }
+    Box(if (leaving) named.clip(MaterialTheme.shapes.extraLarge) else named) { content() }
 }
 
 /** How long the "goal reached" card stays: 4 s, or more if the system's accessibility settings ask for it. */
@@ -289,15 +294,15 @@ fun OikoApp() {
                         popTransitionSpec = { if (flying) crossfade else fadeThrough },
                         predictivePopTransitionSpec = { edge -> if (flying) heldCrossfade else heldCard(edge) },
                         entryProvider = entryProvider {
-                            entry<BalancesRoute>(metadata = mapOf(Flies to "balance")) { Page { BalancesScreen(overview) } }
-                            entry<TransactionsRoute> { Page { TransactionsScreen(overview) } }
-                            entry<GoalsRoute>(metadata = mapOf(Flies to "goal")) { Page { GoalsScreen(overview) } }
-                            entry<BalanceRoute>(metadata = mapOf(Flies to "balance")) { Page { BalanceScreen(it.id, overview) } }
-                            entry<EditBalanceRoute> { Page { EditBalanceScreen(it.id, overview) } }
-                            entry<GoalRoute>(metadata = mapOf(Flies to "goal")) { Page { GoalScreen(it.id, overview, covered = sheet != null) } }
-                            entry<EditGoalRoute> { Page { EditGoalScreen(it.id, it.reopen, overview) } }
-                            entry<SettingsRoute> { Page { SettingsScreen() } }
-                            entry<LicenseRoute> { Page { LicenseScreen(it.license) } }
+                            entry<BalancesRoute>(metadata = mapOf(Flies to "balance")) { Page(stringResource(R.string.nav_balances)) { BalancesScreen(overview) } }
+                            entry<TransactionsRoute> { Page(stringResource(R.string.nav_transactions)) { TransactionsScreen(overview) } }
+                            entry<GoalsRoute>(metadata = mapOf(Flies to "goal")) { Page(stringResource(R.string.nav_goals)) { GoalsScreen(overview) } }
+                            entry<BalanceRoute>(metadata = mapOf(Flies to "balance")) { Page(overview?.find(it.id)?.balance?.name) { BalanceScreen(it.id, overview) } }
+                            entry<EditBalanceRoute> { Page(stringResource(if (it.id == null) R.string.new_balance else R.string.edit_balance)) { EditBalanceScreen(it.id, overview) } }
+                            entry<GoalRoute>(metadata = mapOf(Flies to "goal")) { Page(overview?.goals?.firstOrNull { item -> item.goal.id == it.id }?.goal?.name) { GoalScreen(it.id, overview, covered = sheet != null) } }
+                            entry<EditGoalRoute> { Page(stringResource(if (it.id == null) R.string.new_goal else if (it.reopen) R.string.reopen_goal else R.string.edit_goal)) { EditGoalScreen(it.id, it.reopen, overview) } }
+                            entry<SettingsRoute> { Page(stringResource(R.string.settings)) { SettingsScreen() } }
+                            entry<LicenseRoute> { Page(stringResource(it.license.label)) { LicenseScreen(it.license) } }
                         },
                     )
                     // The gesture moves the screens with the finger whatever the system's animation setting says.
@@ -322,7 +327,7 @@ fun OikoApp() {
                                 if (tab != Tab.Balances) backStack.add(tab.route)
                             },
                             icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                            label = { FitText(stringResource(tab.label)) },
+                            label = { CapFont(1.5f) { FitText(stringResource(tab.label)) } },
                         )
                     }
                 }
